@@ -28,7 +28,13 @@
   .pill { z-index:2147483000; } /* videos swap z-index upward each loop; label must stay on top */
   .pill.hide { opacity:0; }
   /* Low Power Mode etc.: hide the grey iPhone play arrow, show our own gold one */
-  video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
+  video::-webkit-media-controls { display:none !important; }
+  video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
+  video::-webkit-media-controls-overlay-play-button { display:none !important; }
+  /* Until the video really plays, show the still picture behind it and keep the video itself
+     invisible, so iPhone's own grey play arrow (Low Power Mode) cannot show. */
+  .stage { background:#0b1424 url(poster.jpg) center/cover no-repeat; }
+  .stage:not(.run) .lay { opacity:0 !important; transition:none; }
   .pill .playico { display:none; }
   .pill.need { right:50%; bottom:auto; top:50%; transform:translate(50%,-50%); font-size:17px; padding:11px 20px 11px 14px; gap:9px; background:rgba(5,8,15,.7); border-color:var(--gold-hi); box-shadow:0 0 16px rgba(244,207,110,.45); }
   .pill.need .spk { display:none; }
@@ -68,7 +74,7 @@
   <div class="stage" id="stage" role="button" tabindex="0" aria-label="The RMS Queen Mary sailing through waves at sunset. Tap to turn sound on or off.">
     <video id="vA" class="lay" src="ship-loop.mp4" autoplay muted playsinline webkit-playsinline preload="auto" poster="poster.jpg" aria-hidden="true"></video>
     <video id="vB" class="lay" src="ship-loop.mp4" muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
-    <div class="pill" id="pill" aria-live="polite">
+    <div class="pill hide" id="pill" aria-live="polite">
       <svg class="playico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
       <svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><g id="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><path id="slash" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
       <span id="pillText">Tap for sound</span>
@@ -193,7 +199,7 @@
   }
   var tick = null;
   function startLoopWatcher() { if (!tick) { tick = setInterval(frame, 25); } }
-  vids.forEach(function (v) { v.addEventListener('playing', startLoopWatcher); });
+  vids.forEach(function (v) { v.addEventListener('playing', startLoopWatcher); v.addEventListener('playing', function () { stage.classList.add('run'); }); });
 
   // ---------- pill / status ----------
   var waited = false; // gives autostart 1.5 s before the big "Tap to play" shows
