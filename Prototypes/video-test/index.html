@@ -20,7 +20,7 @@
   .stage { position:relative; margin:14px -18px 0; aspect-ratio:1280/898; overflow:hidden;
     -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%);
             mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%); }
-  .stage video { display:block; width:100%; height:100%; object-fit:cover; }
+  .stage .lay { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; transition:opacity .5s linear; }
   .stage { cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .stage:focus-visible { outline:2px solid var(--gold-hi); outline-offset:-2px; }
   .pill { position:absolute; right:14px; bottom:15%; display:flex; align-items:center; gap:7px; padding:6px 12px 6px 9px; border-radius:999px; background:rgba(5,8,15,.62); border:1px solid rgba(217,178,95,.6); color:var(--gold-hi); font-size:13px; letter-spacing:.5px; pointer-events:none; transition:opacity .6s; }
@@ -39,9 +39,10 @@
   .btn .ico { width:36px; height:36px; flex:none; color:#e0ac4a; }
   .btn .label { flex:1; }
   .btn .chev { width:22px; height:22px; flex:none; color:#ecc062; }
-  .btn.active { border-color:#f4cf6e; background:linear-gradient(#2a2a2c,#16202f);
+  .btn { transition:box-shadow .25s ease, border-color .25s ease, background .25s ease; }
+  .btn.glow { border-color:#f4cf6e; background:linear-gradient(#2a2a2c,#16202f);
     box-shadow:inset 0 1px 0 rgba(255,236,190,.35), inset 0 0 14px rgba(244,207,110,.22), 0 0 14px rgba(244,207,110,.6), 0 0 2px rgba(244,207,110,.9); }
-  .btn.active .ico { color:#f0b84f; }
+  .btn.glow .ico { color:#f0b84f; }
 
   .panel { margin-top:22px; padding:12px 14px; border:1px dashed rgba(243,234,211,.35); border-radius:10px; font-size:14px; }
   .panel b { color:var(--gold); font-weight:500; letter-spacing:1px; }
@@ -58,15 +59,15 @@
   </div>
 
   <div class="stage" id="stage" role="button" tabindex="0" aria-label="The RMS Queen Mary sailing through waves at sunset. Tap to turn sound on or off.">
-    <video id="v" src="ship-854.mp4" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="poster.jpg" aria-hidden="true">
-    </video>
+    <video id="vA" class="lay" src="ship-loop.mp4" autoplay muted playsinline webkit-playsinline preload="auto" poster="poster.jpg" aria-hidden="true"></video>
+    <video id="vB" class="lay" src="ship-loop.mp4" muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
     <div class="pill" id="pill" aria-live="polite">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><g id="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><path id="slash" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
       <span id="pillText">Tap for sound</span>
     </div>
   </div>
 
-  <div class="sub">INTERACTIVE GAME EXPERIENCE</div>
+<div class="sub">INTERACTIVE GUIDE EXPERIENCE</div>
   <nav class="menu" aria-label="Main menu">
     <button class="btn" type="button">
       <svg class="ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="12" stroke-width="1"/><path d="M18 5.5v4M18 26.5v4M5.5 18h4M26.5 18h4" stroke-width="1.4"/><path d="M18 9l3.2 7.8L29 18l-7.8 1.2L18 27l-3.2-7.8L7 18l7.8-1.2z" fill="currentColor" stroke="none"/></svg>
@@ -78,7 +79,7 @@
       <span class="label">Choose Your Era</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
     </button>
-    <button class="btn active" type="button">
+    <button class="btn" type="button">
       <svg class="ico" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M9.5 10h17c3.6 0 5.5 2.2 6.3 6l1.5 7.2c.6 3-1.1 5.3-3.8 5.3-1.8 0-3-.9-4-2.4L24.4 23H11.6l-2.6 3.1c-1 1.5-2.2 2.4-4 2.4-2.700 0-4.400-2.300-3.800-5.300L2.700 16c.8-3.800 2.700-6 6.800-6z"/><g fill="#13253a"><rect x="8" y="14.700" width="2.600" height="7.600" rx=".8"/><rect x="5.500" y="17.200" width="7.600" height="2.600" rx=".8"/><circle cx="25.500" cy="15.700" r="1.700"/><circle cx="29.300" cy="19.300" r="1.700"/><circle cx="21.700" cy="19.300" r="1.700"/></g></svg>
       <span class="label">Play the Games</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
@@ -98,59 +99,167 @@
   <section class="panel" aria-label="Test controls">
     <b>VIDEO TEST</b><br>
     <button id="pause" type="button">Pause</button>
+    <p class="note" id="dbg" style="font-size:12px;word-break:break-word">Status: starting…</p>
     <p class="note" id="rm" hidden>Your device is set to reduce motion, so the video starts paused on its still frame.</p>
     <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped with a 1.5 second blend. Starts silent on its own; tap the ship for sound. Title and buttons are placeholders.</p>
   </section>
 </main>
 <script>
 (function () {
-  var v = document.getElementById('v'), b = document.getElementById('pause');
+  // Seamless loop: two copies of the same silent clip hand off to each other with a short
+  // cross-fade (the clip repeats its first 0.5 s at the end, so both copies show the same picture
+  // during the overlap). Sound is a separate file looped with the Web Audio API (no gap).
+  var D = 8.5;      // length of one loop, seconds
+  var OV = 0.5;     // overlap, seconds (the clip file is D + OV long)
+  var LEAD = 0.06;  // start the next copy slightly early to cover start-up delay
+
+  var vA = document.getElementById('vA'), vB = document.getElementById('vB'), vids = [vA, vB];
   var stage = document.getElementById('stage'), pill = document.getElementById('pill'), pillText = document.getElementById('pillText');
   var waves = document.getElementById('waves'), slash = document.getElementById('slash');
+  var pauseBtn = document.getElementById('pause'), dbg = document.getElementById('dbg');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var quietTimer = null, wasPlaying = false;
 
-  function label() { b.textContent = v.paused ? 'Play' : 'Pause'; }
-  function pillUpdate() {
-    var soundOn = !v.paused && !v.muted;
-    pillText.textContent = v.paused ? 'Tap to play' : (v.muted ? 'Tap for sound' : 'Sound on');
-    waves.style.display = soundOn ? '' : 'none'; slash.style.display = soundOn ? 'none' : '';
-    if (v.paused) { slash.style.display = 'none'; waves.style.display = 'none'; }
-    stage.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
-    pill.classList.remove('quiet'); clearTimeout(quietTimer);
-    if (soundOn) { quietTimer = setTimeout(function () { pill.classList.add('quiet'); }, 3000); }
+  var cur = 0, phase = 'play', userPaused = false, wasPlaying = false, lastErr = 'none', quietTimer = null;
+  var z = 2;
+  vA.style.opacity = 1; vB.style.opacity = 0; vA.style.zIndex = 2; vB.style.zIndex = 1;
+
+  // ---------- sound (Web Audio) ----------
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null, gain = null, audioReady = null, soundOn = false;
+  var audioBytes = null;
+  try { audioBytes = fetch('ship-audio.m4a').then(function (r) { return r.arrayBuffer(); }); } catch (e) { audioBytes = null; }
+
+  function ensureAudio() {              // must be called from a tap, synchronously
+    if (!AC) { return null; }
+    if (!actx) {
+      actx = new AC(); gain = actx.createGain(); gain.gain.value = 0; gain.connect(actx.destination);
+      audioReady = (audioBytes || fetch('ship-audio.m4a').then(function (r) { return r.arrayBuffer(); })).then(function (bytes) {
+        return new Promise(function (res, rej) { actx.decodeAudioData(bytes, res, rej); });
+      }).then(function (buf) {
+        var s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gain); s.start(0);
+      }).catch(function () { lastErr = 'audio-decode-failed'; });
+    }
+    if (actx.state === 'suspended') { actx.resume(); }
+    return audioReady;
   }
-  function tryPlay() {
-    var p = v.play();
-    if (p && p.catch) { p.catch(function () { pillUpdate(); }); }
-  }
-  function toggle() {
-    if (v.paused) { v.muted = false; tryPlay(); }
-    else { v.muted = !v.muted; }
+  function setSound(on) {
+    soundOn = on;
+    if (on) {
+      var p = ensureAudio();
+      if (p) { p.then(function () { gain.gain.setTargetAtTime(1, actx.currentTime, 0.05); }); }
+    } else if (gain) { gain.gain.setTargetAtTime(0, actx.currentTime, 0.05); }
     pillUpdate();
   }
 
-  function kick() { if (!reduced && v.paused && !userPaused) { v.muted = v.muted; tryPlay(); } }
-  var userPaused = false;
-  if (reduced) { v.removeAttribute('autoplay'); v.pause(); document.getElementById('rm').hidden = false; }
-  else {
-    v.muted = true; tryPlay();
-    ['loadedmetadata', 'loadeddata', 'canplay'].forEach(function (n) { v.addEventListener(n, kick); });
-    ['touchstart', 'pointerdown', 'scroll', 'keydown'].forEach(function (n) { window.addEventListener(n, kick, { passive: true }); });
+  // ---------- play / pause ----------
+  function anyPlaying() { return !vids[0].paused || !vids[1].paused; }
+  function tryPlay(v) {
+    var p = v.play();
+    if (p && p.then) { p.then(function () { lastErr = 'none'; }); }
+    if (p && p.catch) { p.catch(function (e) { lastErr = (e && e.name) || 'error'; pillUpdate(); }); }
+  }
+  function playAll() {
+    userPaused = false; tryPlay(vids[cur]);
+    if (phase === 'overlap') { tryPlay(vids[1 - cur]); }
+    if (actx && actx.state === 'suspended' && soundOn) { actx.resume(); }
+  }
+  function pauseAll() {
+    vids[0].pause(); vids[1].pause();
+    if (actx && actx.state === 'running') { actx.suspend(); }
+  }
+
+  // ---------- handoff loop ----------
+  function frame() {
+    if (!anyPlaying()) { clearInterval(tick); tick = null; return; }
+    var a = vids[cur], b = vids[1 - cur];
+    if (phase === 'play') {
+      if (a.currentTime >= D - LEAD) {
+        if (b.currentTime > 0.05) { b.currentTime = 0; }
+        b.style.zIndex = ++z; b.style.opacity = 1; tryPlay(b); phase = 'overlap';
+      }
+    } else if (b.currentTime >= OV + 0.05 || a.ended) {
+      a.pause(); a.style.opacity = 0;
+      try { a.currentTime = 0; } catch (e) { }
+      cur = 1 - cur; phase = 'play';
+    }
+  }
+  var tick = null;
+  function startLoopWatcher() { if (!tick) { tick = setInterval(frame, 25); } }
+  vids.forEach(function (v) { v.addEventListener('playing', startLoopWatcher); });
+
+  // ---------- pill / status ----------
+  function pillUpdate() {
+    var paused = !anyPlaying(), on = !paused && soundOn;
+    pillText.textContent = paused ? 'Tap to play' : (on ? 'Sound on' : 'Tap for sound');
+    waves.style.display = on ? '' : 'none'; slash.style.display = (on || paused) ? 'none' : '';
+    if (paused) { waves.style.display = 'none'; }
+    stage.setAttribute('aria-pressed', on ? 'true' : 'false');
+    pauseBtn.textContent = paused ? 'Play' : 'Pause';
+    pill.classList.remove('quiet'); clearTimeout(quietTimer);
+    if (on) { quietTimer = setTimeout(function () { pill.classList.add('quiet'); }, 3000); }
+  }
+  function browserName() {
+    var ua = navigator.userAgent;
+    var inApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Twitter|Snapchat|GSA\/|; wv\)|GmailApp|Outlook/i.test(ua) ? ' (in-app browser)' : '';
+    var os = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'other';
+    var br = /CriOS/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /EdgiOS|Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'unknown';
+    return os + ' ' + br + inApp;
+  }
+  function showStatus() {
+    if (!dbg) { return; }
+    var v = vids[cur];
+    dbg.textContent = 'Status: ' + (anyPlaying() ? 'playing' : 'NOT playing') + ' | ' + browserName() +
+      ' | reduce motion: ' + (reduced ? 'ON' : 'off') + ' | play error: ' + lastErr +
+      ' | loaded: ' + v.readyState + '/4 | video error: ' + (v.error ? v.error.code : 'none') +
+      ' | loop: ' + phase + ' ' + v.currentTime.toFixed(1) + 's | sound: ' + (actx ? actx.state : 'off');
+  }
+
+  // ---------- start, taps, safety ----------
+  function kick() { if (!reduced && !anyPlaying() && !userPaused) { tryPlay(vids[cur]); } }
+  function toggle() {
+    if (!anyPlaying()) { setSound(true); playAll(); }
+    else { setSound(!soundOn); }
+    pillUpdate();
+  }
+
+  if (reduced) {
+    vA.removeAttribute('autoplay'); vA.pause(); document.getElementById('rm').hidden = false;
+  } else {
+    tryPlay(vA);
+    ['loadedmetadata', 'loadeddata', 'canplay'].forEach(function (n) { vA.addEventListener(n, kick); });
+    ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'scroll', 'keydown'].forEach(function (n) { window.addEventListener(n, kick, { passive: true }); });
   }
 
   stage.addEventListener('click', toggle);
   stage.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-  b.onclick = function (e) { e.stopPropagation(); if (v.paused) { userPaused = false; tryPlay(); } else { userPaused = true; v.pause(); } };
-  v.addEventListener('play', function () { label(); pillUpdate(); });
-  v.addEventListener('pause', function () { label(); pillUpdate(); });
-  v.addEventListener('volumechange', pillUpdate);
+  pauseBtn.onclick = function (e) {
+    e.stopPropagation();
+    if (anyPlaying()) { userPaused = true; pauseAll(); } else { playAll(); }
+    pillUpdate();
+  };
+  vids.forEach(function (v) { v.addEventListener('play', pillUpdate); v.addEventListener('pause', pillUpdate); });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { wasPlaying = !v.paused; v.pause(); }
-    else if (wasPlaying) { tryPlay(); }
+    if (document.hidden) { wasPlaying = anyPlaying(); pauseAll(); }
+    else if (wasPlaying) { playAll(); }
   });
-  label(); pillUpdate();
+  setInterval(showStatus, 1000);
+  pillUpdate();
 })();
 </script>
-</body>
+
+<script>
+(function () {
+  var timers = new WeakMap();
+  function on(b) { clearTimeout(timers.get(b)); b.classList.add('glow'); }
+  function off(b) { timers.set(b, setTimeout(function () { b.classList.remove('glow'); }, 900)); }
+  document.querySelectorAll('.btn').forEach(function (b) {
+    b.addEventListener('pointerdown', function () { on(b); });
+    b.addEventListener('click', function () { on(b); off(b); });
+    b.addEventListener('pointerup', function () { off(b); });
+    b.addEventListener('pointercancel', function () { off(b); });
+    b.addEventListener('pointerleave', function () { off(b); });
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { on(b); off(b); } });
+  });
+})();
+</script></body>
 </html>
