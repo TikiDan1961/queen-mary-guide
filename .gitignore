@@ -1,0 +1,15 @@
+# Dan's reference material: large, and rights not cleared for the repo
+Concepts/
+Photo Reference/
+Docs/reference-photos/*.jpg
+Docs/reference-photos/*.JPG
+Docs/reference-photos/*.png
+
+# Tools and system files
+.claude/
+node_modules/
+dist/
+*.lock
+.DS_Store
+Thumbs.db
+desktop.ini
