@@ -12,6 +12,7 @@ Hotel guests and visitors, using their own phones while aboard. The ship has pat
   - `Docs\` for research and design notes.
   - `Concepts\` Dan's concept material (video, images, documents) for the look and content. Reference only.
   - `Prototypes\` throwaway tests. `ship-animation-test\index.html` (2026-12-06): the concept's ship picture animated in code (rocking, waves, smoke), plain HTML/JS, open the file in a browser.
+  - `Prototypes\queen-mary-test-image.png` (1498×1050): the hi-res ship still Dan made with ChatGPT and used as the Runway source. KEEP. AI-generated, so ownership and rights follow the tool's terms (not yet checked). Not in git yet.
   - `Prototypes\queen-mary-video.mp4`: Dan's Runway clip (28.6 MB, 10 s, HEVC, has audio). Original, not in git. `Prototypes\video-test\`: the live test page (`index.html`, video hero screen) with web versions of the clip (looped H.264, silent, 1.2 MB and 0.7 MB). Netlify publishes this folder (see `netlify.toml`). `Prototypes\compare.html`: code animation and video side by side, local only.
   - `Prototypes\runway-source\ship-still-1280x720.png`: upscaled (not true high-res) ship still cut from the concept video, for trying Runway.
   - `Photo Reference\` Dan's own photos of the ship's interior. Reference only: do not copy into the app without asking.
