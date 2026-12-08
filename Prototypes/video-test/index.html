@@ -167,11 +167,24 @@
 
   // ---------- play / pause ----------
   function anyPlaying() { return !vids[0].paused || !vids[1].paused; }
-  function tryPlay(v) {
+  function tryPlay(v, onFail) {
     var p = v.play();
     if (p && p.then) { p.then(function () { lastErr = 'none'; }); }
-    if (p && p.catch) { p.catch(function (e) { lastErr = (e && e.name) || 'error'; if (lastErr === 'NotAllowedError') { waited = true; } pillUpdate(); }); }
+    if (p && p.catch) { p.catch(function (e) { lastErr = (e && e.name) || 'error'; if (lastErr === 'NotAllowedError') { waited = true; } if (onFail) { onFail(); } pillUpdate(); }); }
   }
+  // iPhone Low Power Mode only lets a video start if that video was started by a tap before.
+  // So the first tap also starts and stops the second copy, which "unlocks" it for the loop.
+  var primed = false;
+  function primeB() {
+    if (primed || reduced) { return; }
+    primed = true;
+    var p = vB.play();
+    if (p && p.then) {
+      p.then(function () { if (phase === 'play') { vB.pause(); try { vB.currentTime = 0; } catch (e) { } } })
+       .catch(function () { primed = false; });
+    }
+  }
+  ['pointerup', 'touchend', 'click'].forEach(function (n) { window.addEventListener(n, primeB, { passive: true }); });
   function playAll() {
     userPaused = false; tryPlay(vids[cur]);
     if (phase === 'overlap') { tryPlay(vids[1 - cur]); }
@@ -189,7 +202,14 @@
     if (phase === 'play') {
       if (a.currentTime >= D - LEAD) {
         if (b.currentTime > 0.05) { b.currentTime = 0; }
-        b.style.zIndex = ++z; b.style.opacity = 1; tryPlay(b); phase = 'overlap';
+        b.style.zIndex = ++z; b.style.opacity = 1; phase = 'overlap';
+        // If the browser refuses to start the second copy, loop the first one instead (tiny hiccup, but it keeps going)
+        tryPlay(b, function () {
+          if (phase !== 'overlap') { return; }
+          b.style.opacity = 0; a.style.zIndex = ++z; a.style.opacity = 1;
+          try { a.currentTime = 0; } catch (e) { }
+          phase = 'play'; tryPlay(a);
+        });
       }
     } else if (b.currentTime >= OV + 0.05 || a.ended) {
       a.pause(); a.style.opacity = 0;
