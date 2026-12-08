@@ -25,7 +25,14 @@
   .stage:focus-visible { outline:2px solid var(--gold-hi); outline-offset:-2px; }
   .pill { position:absolute; right:14px; bottom:15%; display:flex; align-items:center; gap:7px; padding:6px 12px 6px 9px; border-radius:999px; background:rgba(5,8,15,.62); border:1px solid rgba(217,178,95,.6); color:var(--gold-hi); font-size:13px; letter-spacing:.5px; pointer-events:none; transition:opacity .6s; }
   .pill svg { width:18px; height:18px; flex:none; }
+  .pill { z-index:2147483000; } /* videos swap z-index upward each loop; label must stay on top */
   .pill.quiet { opacity:.55; }
+  /* Low Power Mode etc.: hide the grey iPhone play arrow, show our own gold one */
+  video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-overlay-play-button { display:none !important; -webkit-appearance:none; }
+  .pill .playico { display:none; }
+  .pill.need { right:50%; bottom:auto; top:50%; transform:translate(50%,-50%); font-size:17px; padding:11px 20px 11px 14px; gap:9px; background:rgba(5,8,15,.7); border-color:var(--gold-hi); box-shadow:0 0 16px rgba(244,207,110,.45); }
+  .pill.need .spk { display:none; }
+  .pill.need .playico { display:block; width:22px; height:22px; fill:currentColor; stroke:none; }
 
   .sub { text-align:center; font-size:13px; letter-spacing:3px; color:var(--gold); margin:6px 0 14px; }
   .menu { display:grid; gap:9px; }
@@ -62,7 +69,8 @@
     <video id="vA" class="lay" src="ship-loop.mp4" autoplay muted playsinline webkit-playsinline preload="auto" poster="poster.jpg" aria-hidden="true"></video>
     <video id="vB" class="lay" src="ship-loop.mp4" muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
     <div class="pill" id="pill" aria-live="polite">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><g id="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><path id="slash" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
+      <svg class="playico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+      <svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><g id="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><path id="slash" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
       <span id="pillText">Tap for sound</span>
     </div>
   </div>
@@ -101,7 +109,7 @@
     <button id="pause" type="button">Pause</button>
     <p class="note" id="dbg" style="font-size:12px;word-break:break-word">Status: starting…</p>
     <p class="note" id="rm" hidden>Your device is set to reduce motion, so the video starts paused on its still frame.</p>
-    <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped with a 1.5 second blend. Starts silent on its own; tap the ship for sound. Title and buttons are placeholders.</p>
+    <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped seamlessly. Starts silent on its own (iPhone Low Power Mode blocks this: tap or scroll to start); tap the ship for sound. Title and buttons are placeholders.</p>
   </section>
 </main>
 <script>
@@ -188,6 +196,8 @@
   vids.forEach(function (v) { v.addEventListener('playing', startLoopWatcher); });
 
   // ---------- pill / status ----------
+  var waited = false; // gives autostart 1.5 s before the big "Tap to play" shows
+  setTimeout(function () { waited = true; pillUpdate(); }, 1500);
   function pillUpdate() {
     var paused = !anyPlaying(), on = !paused && soundOn;
     pillText.textContent = paused ? 'Tap to play' : (on ? 'Sound on' : 'Tap for sound');
@@ -195,6 +205,7 @@
     if (paused) { waves.style.display = 'none'; }
     stage.setAttribute('aria-pressed', on ? 'true' : 'false');
     pauseBtn.textContent = paused ? 'Play' : 'Pause';
+    pill.classList.toggle('need', paused && (waited || userPaused));
     pill.classList.remove('quiet'); clearTimeout(quietTimer);
     if (on) { quietTimer = setTimeout(function () { pill.classList.add('quiet'); }, 3000); }
   }
