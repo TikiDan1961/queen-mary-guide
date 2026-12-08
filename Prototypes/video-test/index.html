@@ -36,7 +36,7 @@
   .stage { background:#0b1424 url(poster.jpg) center/cover no-repeat; }
   .stage:not(.run) .lay { opacity:0 !important; transition:none; }
   .pill .playico { display:none; }
-  .pill.need { right:50%; bottom:auto; top:50%; transform:translate(50%,-50%); font-size:17px; padding:11px 20px 11px 14px; gap:9px; background:rgba(5,8,15,.7); border-color:var(--gold-hi); box-shadow:0 0 16px rgba(244,207,110,.45); }
+  .pill.need { transition:opacity .3s; right:50%; bottom:auto; top:50%; transform:translate(50%,-50%); font-size:17px; padding:11px 20px 11px 14px; gap:9px; background:rgba(5,8,15,.7); border-color:var(--gold-hi); box-shadow:0 0 16px rgba(244,207,110,.45); }
   .pill.need .spk { display:none; }
   .pill.need .playico { display:block; width:22px; height:22px; fill:currentColor; stroke:none; }
 
@@ -170,7 +170,7 @@
   function tryPlay(v) {
     var p = v.play();
     if (p && p.then) { p.then(function () { lastErr = 'none'; }); }
-    if (p && p.catch) { p.catch(function (e) { lastErr = (e && e.name) || 'error'; pillUpdate(); }); }
+    if (p && p.catch) { p.catch(function (e) { lastErr = (e && e.name) || 'error'; if (lastErr === 'NotAllowedError') { waited = true; } pillUpdate(); }); }
   }
   function playAll() {
     userPaused = false; tryPlay(vids[cur]);
@@ -203,7 +203,7 @@
 
   // ---------- pill / status ----------
   var waited = false; // gives autostart 1.5 s before the big "Tap to play" shows
-  setTimeout(function () { waited = true; pillUpdate(); }, 1500);
+  setTimeout(function () { waited = true; pillUpdate(); }, 500);
   function pillUpdate() {
     var paused = !anyPlaying(), on = !paused && soundOn;
     pillText.textContent = paused ? 'Tap to play' : (on ? 'Sound on' : 'Tap for sound');
