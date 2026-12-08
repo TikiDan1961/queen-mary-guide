@@ -1,4 +1,4 @@
 [build]
-  # Early test: serve only the ship animation prototype.
+  # Early test: serve only the Runway-video welcome screen test.
   # When the Vite app exists, change this to its build folder (for example "app/dist").
-  publish = "Prototypes/ship-animation-test"
+  publish = "Prototypes/video-test"

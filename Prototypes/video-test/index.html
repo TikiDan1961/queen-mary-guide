@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen Mary guide: Runway video hero test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Josefin+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#d9b25f; --gold-hi:#f2d98f; --cream:#f3ead3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:430px; min-height:100vh; background:linear-gradient(#0a1330,#101c3d 60%,#0a1330); padding:22px 18px 28px; }
+  .title { text-align:center; font-family:'Cinzel',Georgia,serif; color:var(--gold); }
+  .title .small { font-size:13px; letter-spacing:5px; }
+  .title .big { font-size:38px; line-height:1.05; letter-spacing:1px; color:var(--gold-hi); }
+  .banner { margin:8px auto 0; width:92%; border-top:1px solid var(--gold); border-bottom:1px solid var(--gold); padding:5px 0; font-size:19px; letter-spacing:2px; }
+  .banner span { display:block; border-top:1px solid rgba(217,178,95,.45); border-bottom:1px solid rgba(217,178,95,.45); padding:3px 0; }
+
+  .stage { position:relative; margin:14px -18px 0; aspect-ratio:1280/898; overflow:hidden;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%);
+            mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%); }
+  .stage video { display:block; width:100%; height:100%; object-fit:cover; }
+
+  .sub { text-align:center; font-size:13px; letter-spacing:3px; color:var(--gold); margin:6px 0 14px; }
+  .btn { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:14px 16px; border:1px solid rgba(217,178,95,.55); border-radius:14px; background:rgba(255,255,255,.04); font-size:17px; }
+  .btn.active { border-color:var(--gold-hi); box-shadow:0 0 14px rgba(242,217,143,.45); }
+  .btn .dot { width:26px; height:26px; border:1.5px solid var(--gold); border-radius:50%; flex:none; }
+  .btn .label { flex:1; }
+  .btn .chev { color:var(--gold); font-size:20px; }
+
+  .panel { margin-top:22px; padding:12px 14px; border:1px dashed rgba(243,234,211,.35); border-radius:10px; font-size:14px; }
+  .panel b { color:var(--gold); font-weight:500; letter-spacing:1px; }
+  .panel button { margin-top:8px; background:none; border:1px solid var(--gold); color:var(--gold-hi); padding:5px 12px; border-radius:8px; font:inherit; }
+  .note { margin:8px 0 0; color:rgba(243,234,211,.7); font-size:13px; }
+</style>
+</head>
+<body>
+<main class="phone">
+  <div class="title">
+    <div class="small">THE RMS</div>
+    <div class="big">QUEEN MARY</div>
+    <div class="banner"><span>VOYAGE THROUGH TIME</span></div>
+  </div>
+
+  <div class="stage">
+    <video id="v" autoplay muted loop playsinline preload="auto" poster="poster.jpg" aria-label="The RMS Queen Mary sailing through waves at sunset, smoke streaming from the funnels">
+    </video>
+  </div>
+
+  <div class="sub">INTERACTIVE GAME EXPERIENCE</div>
+  <div class="btn"><span class="dot"></span><span class="label">Begin Your Voyage</span><span class="chev">&rsaquo;</span></div>
+  <div class="btn"><span class="dot"></span><span class="label">Choose Your Era</span><span class="chev">&rsaquo;</span></div>
+  <div class="btn active"><span class="dot"></span><span class="label">Play the Games</span><span class="chev">&rsaquo;</span></div>
+
+  <section class="panel" aria-label="Test controls">
+    <b>VIDEO TEST</b><br>
+    <button id="pause" type="button">Pause</button>
+    <p class="note" id="rm" hidden>Your device is set to reduce motion, so the video starts paused on its still frame.</p>
+    <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped with a 1.5 second blend. Silent. Title and buttons are placeholders.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var v = document.getElementById('v'), b = document.getElementById('pause');
+  var small = Math.min(screen.width, window.innerWidth) <= 600;
+  v.src = small ? 'ship-854.mp4' : 'ship-1280.mp4';
+  function label() { b.textContent = v.paused ? 'Play' : 'Pause'; }
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    v.removeAttribute('autoplay'); v.pause(); document.getElementById('rm').hidden = false;
+  }
+  b.onclick = function () { if (v.paused) { v.play(); } else { v.pause(); } };
+  v.addEventListener('play', label); v.addEventListener('pause', label); label();
+})();
+</script>
+</body>
+</html>

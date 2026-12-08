@@ -5,6 +5,9 @@ Docs/reference-photos/*.jpg
 Docs/reference-photos/*.JPG
 Docs/reference-photos/*.png
 
+# Large originals (the web-size versions in Prototypes/video-test are small)
+Prototypes/queen-mary-video.mp4
+
 # Tools and system files
 .claude/
 node_modules/
