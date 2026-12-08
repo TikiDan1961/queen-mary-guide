@@ -21,6 +21,11 @@
     -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%);
             mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 88%,transparent 100%); }
   .stage video { display:block; width:100%; height:100%; object-fit:cover; }
+  .stage { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .stage:focus-visible { outline:2px solid var(--gold-hi); outline-offset:-2px; }
+  .pill { position:absolute; right:14px; bottom:15%; display:flex; align-items:center; gap:7px; padding:6px 12px 6px 9px; border-radius:999px; background:rgba(5,8,15,.62); border:1px solid rgba(217,178,95,.6); color:var(--gold-hi); font-size:13px; letter-spacing:.5px; pointer-events:none; transition:opacity .6s; }
+  .pill svg { width:18px; height:18px; flex:none; }
+  .pill.quiet { opacity:.55; }
 
   .sub { text-align:center; font-size:13px; letter-spacing:3px; color:var(--gold); margin:6px 0 14px; }
   .btn { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:14px 16px; border:1px solid rgba(217,178,95,.55); border-radius:14px; background:rgba(255,255,255,.04); font-size:17px; }
@@ -43,9 +48,13 @@
     <div class="banner"><span>VOYAGE THROUGH TIME</span></div>
   </div>
 
-  <div class="stage">
-    <video id="v" autoplay muted loop playsinline preload="auto" poster="poster.jpg" aria-label="The RMS Queen Mary sailing through waves at sunset, smoke streaming from the funnels">
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="The RMS Queen Mary sailing through waves at sunset. Tap to turn sound on or off.">
+    <video id="v" autoplay muted loop playsinline preload="auto" poster="poster.jpg" aria-hidden="true">
     </video>
+    <div class="pill" id="pill" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><g id="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><path id="slash" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
+      <span id="pillText">Tap for sound</span>
+    </div>
   </div>
 
   <div class="sub">INTERACTIVE GAME EXPERIENCE</div>
@@ -57,7 +66,7 @@
     <b>VIDEO TEST</b><br>
     <button id="pause" type="button">Pause</button>
     <p class="note" id="rm" hidden>Your device is set to reduce motion, so the video starts paused on its still frame.</p>
-    <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped with a 1.5 second blend. Silent. Title and buttons are placeholders.</p>
+    <p class="note">Test only. Runway clip made by Dan, shrunk for phones and looped with a 1.5 second blend. Starts silent on its own; tap the ship for sound. Title and buttons are placeholders.</p>
   </section>
 </main>
 <script>
@@ -65,12 +74,45 @@
   var v = document.getElementById('v'), b = document.getElementById('pause');
   var small = Math.min(screen.width, window.innerWidth) <= 600;
   v.src = small ? 'ship-854.mp4' : 'ship-1280.mp4';
+  var stage = document.getElementById('stage'), pill = document.getElementById('pill'), pillText = document.getElementById('pillText');
+  var waves = document.getElementById('waves'), slash = document.getElementById('slash');
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var quietTimer = null, wasPlaying = false;
+
   function label() { b.textContent = v.paused ? 'Play' : 'Pause'; }
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    v.removeAttribute('autoplay'); v.pause(); document.getElementById('rm').hidden = false;
+  function pillUpdate() {
+    var soundOn = !v.paused && !v.muted;
+    pillText.textContent = v.paused ? 'Tap to play' : (v.muted ? 'Tap for sound' : 'Sound on');
+    waves.style.display = soundOn ? '' : 'none'; slash.style.display = soundOn ? 'none' : '';
+    if (v.paused) { slash.style.display = 'none'; waves.style.display = 'none'; }
+    stage.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    pill.classList.remove('quiet'); clearTimeout(quietTimer);
+    if (soundOn) { quietTimer = setTimeout(function () { pill.classList.add('quiet'); }, 3000); }
   }
-  b.onclick = function () { if (v.paused) { v.play(); } else { v.pause(); } };
-  v.addEventListener('play', label); v.addEventListener('pause', label); label();
+  function tryPlay() {
+    var p = v.play();
+    if (p && p.catch) { p.catch(function () { pillUpdate(); }); }
+  }
+  function toggle() {
+    if (v.paused) { v.muted = false; tryPlay(); }
+    else { v.muted = !v.muted; }
+    pillUpdate();
+  }
+
+  if (reduced) { v.removeAttribute('autoplay'); v.pause(); document.getElementById('rm').hidden = false; }
+  else { v.muted = true; tryPlay(); }
+
+  stage.addEventListener('click', toggle);
+  stage.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  b.onclick = function () { if (v.paused) { tryPlay(); } else { v.pause(); } };
+  v.addEventListener('play', function () { label(); pillUpdate(); });
+  v.addEventListener('pause', function () { label(); pillUpdate(); });
+  v.addEventListener('volumechange', pillUpdate);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { wasPlaying = !v.paused; v.pause(); }
+    else if (wasPlaying) { tryPlay(); }
+  });
+  label(); pillUpdate();
 })();
 </script>
 </body>
