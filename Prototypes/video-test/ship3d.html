@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen Mary guide: 3D ship test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Josefin+Sans:wght@400;500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#d9b25f; --gold-hi:#f2d98f; --cream:#f3ead3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; overflow:hidden; }
+  .phone { width:100%; max-width:430px; height:100vh; height:100dvh; display:flex; flex-direction:column; background:linear-gradient(#0a1330,#1a2a55 55%,#0a1330); }
+  header { padding:10px 12px 0; }
+  .top { display:flex; align-items:center; gap:10px; }
+  .back { flex:none; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  h1 { margin:0; flex:1; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:21px; color:var(--gold-hi); letter-spacing:1px; padding-right:50px; }
+  .hint { text-align:center; font-size:13px; color:var(--gold); margin:8px 0 0; }
+  canvas { flex:1; min-height:0; width:100%; display:block; touch-action:none; cursor:grab; }
+  .controls { display:flex; gap:8px; justify-content:center; padding:0 12px 8px; }
+  .controls button, .controls a { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:#101f38; border:1px solid #9a7a42; border-radius:999px; padding:9px 14px 7px; cursor:pointer; text-decoration:none; }
+  .controls button[aria-pressed="true"] { border-color:var(--gold-hi); box-shadow:0 0 10px rgba(244,207,110,.55); }
+  .decks { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:0 10px 8px; }
+  .decks button { font:700 12.5px 'Lato',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:9px; padding:8px 2px; cursor:pointer; }
+  .decks button[aria-pressed="true"] { color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-color:#f4d98d; }
+  .note { font-size:11px; line-height:1.4; color:#a9a38f; padding:0 18px calc(8px + env(safe-area-inset-bottom)); margin:0; text-align:center; }
+  .card { position:fixed; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
+  .card.open { transform:translate(-50%,0); }
+  .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+  .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:20px; color:var(--gold-hi); padding-right:40px; }
+  .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
+  .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
+  .open-map { display:block; margin-top:12px; text-align:center; text-decoration:none; font:700 16px 'Lato',sans-serif; color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-radius:12px; padding:12px; }
+  .open-map[hidden] { display:none; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="top">
+      <a class="back" href="decks.html" aria-label="Back to the stacked decks"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <h1>The Ship in 3D</h1>
+    </div>
+    <p class="hint">Drag to turn &middot; pinch to zoom &middot; tap a deck</p>
+  </header>
+
+  <canvas id="view" aria-label="3D model of the ship. Use the deck buttons below to pick a deck."></canvas>
+
+  <div class="controls">
+    <button id="apart" type="button" aria-pressed="false">Pull decks apart</button>
+    <button id="reset" type="button">Reset view</button>
+  </div>
+  <div class="decks" id="decks"></div>
+  <p class="note">Test model: simple blocks, not to scale or true shape. Deck contents from the ship's 2026 guide map. Not an official Queen Mary publication.</p>
+</div>
+
+<div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
+  <button class="x" id="close" aria-label="Close">&times;</button>
+  <div class="cat" id="cCat"></div>
+  <h2 id="cName"></h2>
+  <p id="cText"></p>
+  <a class="open-map" id="cMap" href="map.html">Open the deck map</a>
+</div>
+
+<script>
+(function () {
+  // top to bottom, as the guide map lists them
+  var DECKS = [
+    { name: 'Sports Deck', short: 'Sports', level: '', text: 'Wheelhouse, bridge, Captain’s Quarters, Wireless Radio Room, putting green and pickleball.' },
+    { name: 'Sun Deck', short: 'Sun', level: '', text: 'Verandah Grill, tea room, Long Beach vista deck and Historic Photo Walk spots.' },
+    { name: 'Promenade Deck', short: 'Promenade', level: 'Level 4', text: 'Main Hall, dining and bars, shops, art, event rooms and the Observation Bar.', map: 'map.html' },
+    { name: 'M Deck', short: 'M Deck', level: '', text: 'Staterooms M001 to M220, Mauretania Room, Britannia Salon, fitness center, Travel Bureau exhibit, shuffleboard and the WWII gun.' },
+    { name: 'A Deck', short: 'A Deck', level: 'Level 3', text: 'Hotel lobby, staterooms A001 to A207, lobby marketplace, ticket kiosk, ATM, Capstan Lounge, The Cunard Story and the Firehouse.' },
+    { name: 'B Deck', short: 'B Deck', level: '', text: 'Staterooms B301 to B496 and 501 to 517.' },
+    { name: 'R Deck', short: 'R Deck', level: 'Level 2', text: 'Engine Room, aft steering and propeller box, visitor center, first-class pool viewing area, Grand Salon and Windsor Salon.' },
+    { name: 'Ground Floor', short: 'Ground', level: 'Level 1', text: 'Wharf entrance, Queen’s Landing shop and the security office with lost and found.' }
+  ];
+
+  // ---------- shape ----------  x: bow (-500) to stern (+500), z: across, y: up
+  function outline(bow, stern, half) {          // rounded pointed bow, rounded stern (a convex shape)
+    var len = stern - bow, top = [], i, t, x, z;
+    for (i = 0; i <= 18; i++) {
+      t = i / 18; x = bow + len * t;
+      if (t < 0.32) { z = half * Math.sin(t / 0.32 * Math.PI / 2); }
+      else if (t > 0.86) { z = half * (0.45 + 0.55 * Math.cos((t - 0.86) / 0.14 * Math.PI / 2)); }
+      else { z = half; }
+      top.push([x, z]);
+    }
+    var pts = top.slice();
+    for (i = top.length - 1; i > 0; i--) { pts.push([top[i][0], -top[i][1]]); }
+    return pts;
+  }
+  var H = 19;   // height of one deck
+  // bottom first. d = index in DECKS
+  var LAYERS = [
+    { d: 7, shape: outline(-470, 476, 50), color: [150, 44, 38] },    // red bottom
+    { d: 6, shape: outline(-480, 484, 55), color: [30, 34, 44] },
+    { d: 5, shape: outline(-488, 490, 59), color: [30, 34, 44] },
+    { d: 4, shape: outline(-494, 495, 61), color: [30, 34, 44] },
+    { d: 3, shape: outline(-500, 500, 63), color: [30, 34, 44] },
+    { d: 2, shape: outline(-305, 420, 58), color: [232, 227, 212] },  // white upper decks
+    { d: 1, shape: outline(-265, 320, 48), color: [232, 227, 212] },
+    { d: 0, shape: outline(-245, 240, 39), color: [232, 227, 212] }
+  ];
+  var FUNNELS = [{ x: -130, h: 112 }, { x: 10, h: 106 }, { x: 150, h: 100 }];
+
+  // ---------- view ----------
+  var cv = document.getElementById('view'), g = cv.getContext('2d');
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var START = { yaw: 0.55, pitch: 0.36, zoom: 1 };
+  var yaw = START.yaw, pitch = START.pitch, zoom = 1;
+  var apart = 0, apartGoal = 0, sel = null, touched = false, turnTo = null, clock = 0, gapMax = 80;
+  var W = 0, Hpx = 0, lift = 0, liftGoal = 0, faces = [];
+
+  function size() {
+    var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    W = r.width; Hpx = r.height; cv.width = W * k; cv.height = Hpx * k; g.setTransform(k, 0, 0, k, 0, 0); draw();
+  }
+
+  var cy_, sy_, cp_, sp_, S, CX, CY;
+  function setCamera() {
+    cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
+    var margin = 78 * apart;                       // room on the left for deck names
+    var together = Math.min(W / 1070, Hpx / 430), pulled = (W - 78) / 1060;
+    gapMax = Math.max(60, Math.min(210, (Hpx * 0.78 / (pulled * 1.02) - 340) / 7));   // spread to fill a tall screen
+    S = (together + (pulled - together) * apart) * 1.02 * zoom; CX = margin + (W - margin) / 2; CY = Hpx * 0.52 - lift;
+  }
+  function P(x, y, z) {
+    var xr = x * cy_ - z * sy_, zr = x * sy_ + z * cy_;
+    var depth = zr * cp_ - y * sp_, k = 9000 / (9000 + depth);
+    return [CX + xr * S * k, CY - (y * cp_ + zr * sp_) * S * k, depth];
+  }
+  function facing(nx, nz) { return nx * sy_ + nz * cy_ < 0; }     // is this side turned toward us?
+  function poly(pts, fill, line, width) {
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) { g.lineTo(pts[i][0], pts[i][1]); }
+    g.closePath(); g.fillStyle = fill; g.fill();
+    if (line) { g.strokeStyle = line; g.lineWidth = width || 1; g.stroke(); }
+  }
+  function rgb(c, k) { return 'rgb(' + Math.round(Math.min(255, c[0] * k)) + ',' + Math.round(Math.min(255, c[1] * k)) + ',' + Math.round(Math.min(255, c[2] * k)) + ')'; }
+
+  function layerY(i) {                             // bottom of layer i, centred on the ship
+    var gap = gapMax * apart;
+    return -((LAYERS.length * H + (LAYERS.length - 1) * gap) / 2) + i * (H + gap) - 20;
+  }
+
+  function drawLayer(L, i) {
+    var y0 = layerY(i), y1 = y0 + H, pts = L.shape, n = pts.length, k;
+    var on = sel === L.d, base = on ? [233, 186, 82] : L.color;
+    for (k = 0; k < n; k++) {
+      var a = pts[k], b = pts[(k + 1) % n];
+      var nx = b[1] - a[1], nz = -(b[0] - a[0]);                        // edge normal
+      if (nx * (a[0] + b[0]) / 2 + nz * (a[1] + b[1]) / 2 < 0) { nx = -nx; nz = -nz; }   // point it outward
+      var len = Math.sqrt(nx * nx + nz * nz) || 1; nx /= len; nz /= len;
+      if (!facing(nx, nz)) { continue; }
+      var light = 0.82 + 0.3 * Math.max(0, -(nx * sy_ + nz * cy_)) - 0.12 * (nx * cy_ - nz * sy_);
+      var q = [P(a[0], y0, a[1]), P(b[0], y0, b[1]), P(b[0], y1, b[1]), P(a[0], y1, a[1])];
+      var c = rgb(base, light);
+      poly(q, c, c, 0.8);
+      faces.push({ d: L.d, pts: q });
+      if (L.color[0] === 232 && !on) {                                   // a row of windows on the white decks
+        g.strokeStyle = 'rgba(30,42,70,.55)'; g.lineWidth = Math.max(1, H * S * 0.22); g.setLineDash([2.2, 3]);
+        var m1 = P(a[0], y0 + H * 0.55, a[1]), m2 = P(b[0], y0 + H * 0.55, b[1]);
+        g.beginPath(); g.moveTo(m1[0], m1[1]); g.lineTo(m2[0], m2[1]); g.stroke(); g.setLineDash([]);
+      }
+    }
+    var top = pts.map(function (p) { return P(p[0], y1, p[1]); });
+    var deckColor = on ? '#f4d27a' : (L.color[0] === 232 ? '#c9ab7c' : '#7d6846');
+    poly(top, deckColor, on ? '#fff3cf' : 'rgba(217,178,95,.85)', on ? 2.2 : 0.9);
+    faces.push({ d: L.d, pts: top });
+  }
+
+  function ring(x, y, r, lean) {
+    var out = [], i, a;
+    for (i = 0; i < 20; i++) { a = i / 20 * Math.PI * 2; out.push({ p: P(x + lean + Math.cos(a) * r, y, Math.sin(a) * r), a: a }); }
+    return out;
+  }
+  function tube(x, y0, y1, r, lean0, lean1, color) {
+    var lo = ring(x, y0, r, lean0), hi = ring(x, y1, r, lean1), i, j, a;
+    for (i = 0; i < 20; i++) {
+      j = (i + 1) % 20; a = (lo[i].a + (i + 0.5 === 20 ? 0 : Math.PI / 20));
+      if (!facing(Math.cos(a), Math.sin(a))) { continue; }
+      var light = 0.75 + 0.45 * Math.max(0, -(Math.cos(a) * sy_ + Math.sin(a) * cy_));
+      var c = rgb(color, light);
+      poly([lo[i].p, lo[j].p, hi[j].p, hi[i].p], c, c, 0.8);
+    }
+    return hi.map(function (v) { return v.p; });
+  }
+  function drawTopThings() {
+    var base = layerY(LAYERS.length - 1) + H;
+    var things = FUNNELS.map(function (f) {
+      return { depth: P(f.x, base, 0)[2], draw: function () {
+        var mid = base + f.h * 0.72, leanMid = 20 * 0.72;
+        tube(f.x, base, mid, 25, 0, leanMid, [190, 52, 40]);
+        poly(tube(f.x, mid, base + f.h, 25, leanMid, 20, [28, 30, 38]), '#2b2f3b', '#0b0c10');
+      } };
+    });
+    [[-205, 150], [215, 140]].forEach(function (m) {
+      things.push({ depth: P(m[0], base, 0)[2], draw: function () {
+        var a = P(m[0], base - H * 2, 0), b = P(m[0] + 18, base + m[1], 0);
+        g.strokeStyle = '#d9b25f'; g.lineWidth = Math.max(1.2, 4 * S);
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+      } });
+    });
+    things.sort(function (a, b) { return b.depth - a.depth; }).forEach(function (t) { t.draw(); });
+  }
+
+  function drawNames() {
+    if (apart < 0.5) { return; }
+    g.globalAlpha = (apart - 0.5) * 2; g.font = '700 12px Lato, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    LAYERS.forEach(function (L, i) {
+      var y = P(0, layerY(i) + H / 2, 0)[1], on = sel === L.d;
+      g.fillStyle = on ? '#ffe9a8' : '#f3ead3';
+      g.fillText(DECKS[L.d].short, 8, y);
+      faces.push({ d: L.d, pts: [[0, y - 14], [78, y - 14], [78, y + 14], [0, y + 14]] });
+    });
+    g.globalAlpha = 1;
+  }
+
+  function draw() {
+    if (!W) { return; }
+    setCamera(); faces = [];
+    g.clearRect(0, 0, W, Hpx);
+    if (apart < 0.02) {                               // sea, only while the ship is together
+      var sea = [], i, a, y = layerY(0) + 6;
+      for (i = 0; i < 40; i++) { a = i / 40 * Math.PI * 2; sea.push(P(Math.cos(a) * 620, y, Math.sin(a) * 250)); }
+      poly(sea, 'rgba(32,86,128,.45)', 'rgba(150,200,230,.25)');
+    }
+    LAYERS.forEach(drawLayer);
+    drawTopThings();
+    drawNames();
+  }
+
+  // ---------- animation ----------
+  var running = false;
+  function animate() { if (!running) { running = true; requestAnimationFrame(tick); } }
+  function tick() {
+    var moving = false;
+    apart += (apartGoal - apart) * 0.14; if (Math.abs(apartGoal - apart) > 0.004) { moving = true; } else { apart = apartGoal; }
+    lift += (liftGoal - lift) * 0.18; if (Math.abs(liftGoal - lift) > 0.4) { moving = true; } else { lift = liftGoal; }
+    if (!touched && !reduced) { clock += 0.008; yaw = START.yaw + Math.sin(clock) * 0.3; moving = true; }   // gentle sway until someone touches it
+    if (turnTo) {
+      yaw += (turnTo.yaw - yaw) * 0.14; pitch += (turnTo.pitch - pitch) * 0.14;
+      if (Math.abs(turnTo.yaw - yaw) + Math.abs(turnTo.pitch - pitch) > 0.004) { moving = true; } else { turnTo = null; }
+    }
+    draw();
+    if (moving) { requestAnimationFrame(tick); } else { running = false; }
+  }
+
+  // ---------- choosing a deck ----------
+  var card = document.getElementById('card'), link = document.getElementById('cMap'), list = document.getElementById('decks');
+  var buttons = DECKS.map(function (d, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = d.short; b.setAttribute('aria-pressed', 'false');
+    b.onclick = function () { pick(i); }; list.appendChild(b); return b;
+  });
+  function mark() { buttons.forEach(function (b, i) { b.setAttribute('aria-pressed', sel === i ? 'true' : 'false'); }); }
+  function pick(i) {
+    var d = DECKS[i]; sel = i; touched = true; mark();
+    document.getElementById('cCat').textContent = d.level || (i === 0 ? 'Top deck' : 'Deck ' + (i + 1) + ' from the top');
+    document.getElementById('cName').textContent = d.name;
+    document.getElementById('cText').textContent = d.text + (d.map ? '' : ' Tappable map for this deck: not built yet.');
+    link.hidden = !d.map; if (d.map) { link.href = d.map; }
+    card.classList.add('open');
+    var overlap = card.offsetHeight - (window.innerHeight - cv.getBoundingClientRect().bottom);
+    liftGoal = Math.max(0, overlap / 2);              // move the ship up above the card
+    animate();
+  }
+  function closeCard() { card.classList.remove('open'); sel = null; liftGoal = 0; mark(); animate(); }
+  document.getElementById('close').onclick = closeCard;
+
+  var apartBtn = document.getElementById('apart');
+  apartBtn.onclick = function () {
+    touched = true; apartGoal = apartGoal ? 0 : 1; zoom = 1;
+    apartBtn.setAttribute('aria-pressed', apartGoal ? 'true' : 'false');
+    turnTo = apartGoal ? { yaw: 0.14, pitch: 0.55 } : { yaw: START.yaw, pitch: START.pitch };   // swing to the clearest angle
+    apartBtn.textContent = apartGoal ? 'Put ship together' : 'Pull decks apart';
+    animate();
+  };
+  document.getElementById('reset').onclick = function () { touched = true; turnTo = apartGoal ? { yaw: 0.14, pitch: 0.55 } : { yaw: START.yaw, pitch: START.pitch }; zoom = 1; closeCard(); };
+
+  // ---------- turn, zoom, tap ----------
+  function inside(pt, pts) {
+    var hit = false, i, j;
+    for (i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      if ((pts[i][1] > pt[1]) !== (pts[j][1] > pt[1]) && pt[0] < (pts[j][0] - pts[i][0]) * (pt[1] - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) { hit = !hit; }
+    }
+    return hit;
+  }
+  var fingers = {}, start = null, pinch = 0;
+  function count() { return Object.keys(fingers).length; }
+  function spread() { var k = Object.keys(fingers), a = fingers[k[0]], b = fingers[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+  cv.addEventListener('pointerdown', function (e) {
+    touched = true; turnTo = null; fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+    if (count() === 1) { start = { x: e.clientX, y: e.clientY, moved: 0 }; }
+    if (count() === 2) { pinch = spread(); if (start) { start.moved = 99; } }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    var f = fingers[e.pointerId]; if (!f) { return; }
+    var dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
+    if (count() === 1) {
+      if (start) { start.moved += Math.abs(dx) + Math.abs(dy); }
+      yaw += dx * 0.009; pitch = Math.max(0.16, Math.min(1.45, pitch + dy * 0.006));
+    } else if (count() === 2) {
+      var now = spread(); if (pinch) { zoom = Math.max(0.7, Math.min(3, zoom * now / pinch)); } pinch = now;
+    }
+    animate();
+  });
+  function up(e) {
+    if (!fingers[e.pointerId]) { return; }
+    delete fingers[e.pointerId];
+    if (e.type === 'pointerup' && count() === 0 && start && start.moved < 10) {
+      var r = cv.getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top], i;
+      for (i = faces.length - 1; i >= 0; i--) { if (inside(pt, faces[i].pts)) { pick(faces[i].d); return; } }
+      if (sel !== null) { closeCard(); }
+    }
+  }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(3, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
+
+  window.addEventListener('resize', size);
+  size(); animate();
+})();
+</script>
+</body>
+</html>
