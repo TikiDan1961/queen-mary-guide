@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queen Mary guide: Promenade Deck map test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Josefin+Sans:wght@400;500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#d9b25f; --gold-hi:#f2d98f; --cream:#f3ead3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:430px; min-height:100vh; background:#0a1330; }
+  header { position:sticky; top:0; z-index:5; background:rgba(10,19,48,.97); border-bottom:1px solid rgba(217,178,95,.55); padding:10px 12px 8px; }
+  .top { display:flex; align-items:center; gap:10px; }
+  .back { flex:none; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  h1 { margin:0; flex:1; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:21px; color:var(--gold-hi); letter-spacing:1px; padding-right:50px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; justify-content:center; }
+  .chip { display:flex; align-items:center; gap:6px; font:600 13px 'Josefin Sans',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:999px; padding:6px 10px 4px; cursor:pointer; }
+  .chip i { width:10px; height:10px; border-radius:50%; margin-bottom:2px; }
+  .chip[aria-pressed="true"] { border-color:var(--gold-hi); box-shadow:0 0 10px rgba(244,207,110,.55); }
+  .mapwrap { padding:8px 0 0; }
+  svg.map { display:block; width:100%; height:auto; }
+  .room { fill:#17294a; stroke:#8d7443; stroke-width:.7; }
+  .room.food { fill:#3b2030; }
+  .room.event { fill:#232b45; }
+  .lbl { fill:#e9dfc4; font:600 6.4px 'Josefin Sans',sans-serif; letter-spacing:.3px; text-anchor:middle; dominant-baseline:middle; pointer-events:none; }
+  .lbl.deck { fill:var(--gold); font-size:7px; letter-spacing:1px; }
+  .mini { fill:#0a1330; stroke:#d9b25f; stroke-width:.6; }
+  .minit { fill:#e9dfc4; font:700 6px 'Lato',sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .pin { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .pin .dot { stroke:#fff3cf; stroke-width:.9; }
+  .pin text { fill:#fff; font:700 7.6px 'Lato',sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .pin .halo { fill:none; stroke:var(--gold-hi); stroke-width:2.4; opacity:0; }
+  .pin.sel .halo { opacity:1; }
+  .pin.off { display:none; }
+  .note { font-size:12px; line-height:1.5; color:#a9a38f; padding:10px 20px 190px; text-align:center; }
+  .card { position:fixed; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
+  .card.open { transform:translate(-50%,0); }
+  .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+  .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:19px; color:var(--gold-hi); padding-right:36px; }
+  .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
+  .card p.small { font-size:13px; color:#b9b29c; }
+  .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
+  .nav { display:flex; justify-content:space-between; margin-top:12px; }
+  .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="top">
+      <a class="back" href="./" aria-label="Back to the home screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <h1>Promenade Deck</h1>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <div class="mapwrap"><svg class="map" id="map" viewBox="0 20 200 1330" role="group" aria-label="Map of the Promenade Deck, bow at the top"></svg></div>
+
+  <p class="note">Test map. Our own simplified drawing, based on the ship's 2026 guide map; positions are approximate. Bow at the top. Not an official Queen Mary publication.</p>
+</div>
+
+<div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
+  <button class="x" id="close" aria-label="Close">&times;</button>
+  <div class="cat" id="cCat"></div>
+  <h2 id="cName"></h2>
+  <p id="cText"></p>
+  <p class="small" id="cMore"></p>
+  <div class="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
+</div>
+
+<script>
+(function () {
+  var CATS = {
+    exp:   { name: 'Experience',  color: '#0f7f86' },
+    photo: { name: 'Photo Walk',  color: '#9a7a2e' },
+    art:   { name: 'Art',         color: '#b32d2d' },
+    food:  { name: 'Dining & Bars', color: '#8a3b1c' },
+    shop:  { name: 'Shops',       color: '#8f6670' },
+    fun:   { name: 'Recreation',  color: '#66785a' }
+  };
+  // [number, category, name, x, y, text]  x,y use the guide map's layout (bow to the left)
+  var P = [
+    [4,'exp','Isolation Ward',1194,256,'On the Capstan Deck, at the back of the ship.'],
+    [5,'exp','Comparison Case',901,299],
+    [6,'exp',"Commodore's Office",451,238],
+    [7,'exp','Queen Mary Heritage Room',429,280],
+    [8,'exp','Music Room',378,273],
+    [9,'exp',"First-Class Children's Playroom",392,204],
+    [10,'exp','Ship Model Gallery',478,180],
+    [11,'exp','WW2 Gun',284,279,'On the well deck.'],
+    [24,'exp','Queen Mary Archive Museum',579,273],
+    [35,'photo','Queen Mother',828,299,'Photo from 1954.'],
+    [36,'photo','Promenade',630,299,'Pre-war photo.'],
+    [37,'photo','Laurel and Hardy',518,256,'Photo from 1952.'],
+    [38,'photo','Winston Churchill',475,209,'Photo from 1952.'],
+    [39,'photo','Walt Disney',306,231,'Photo from 1952.'],
+    [40,'photo','Ella Fitzgerald',300,190,'Photo from 1948.'],
+    [41,'photo','Fred Astaire',423,180,'Photo from 1939.'],
+    [45,'art','Art Gallery',456,209],
+    [46,'art','Marquetry Panel',519,206],
+    [47,'art','Queen Mary Medallion',540,235],
+    [48,'art','The Royal Standard',520,235],
+    [49,'art','Sport and Speed',475,238],
+    [50,'art','Royal Jubilee Week',344,236],
+    [51,'art','History of Communication',561,263],
+    [52,'art','Sussex Landscape',764,275],
+    [53,'art','Hunting Through the Ages',828,253],
+    [54,'art','The History of Transportation',974,235],
+    [57,'fun','Shuffleboard',240,212,'Near the bow.'],
+    [60,'food','Chelsea Chowder House & Bar',828,197,'Dining and bar. Nautical setting, modern cuisine.'],
+    [61,'food','Promenade Café',562,182,'Casual all-day dining.'],
+    [62,'food','Jubilee',538,182,'Coffee, ice cream and concessions.'],
+    [63,'food','Observation Bar',337,254,'Art Deco lounge bar.'],
+    [64,'food','Midship Marketplace',786,275,'Quick bites, snacks and ship favorites.'],
+    [65,'shop','Portside Marketplace',443,299,'Queen Mary merchandise, souvenirs and home goods.'],
+    [66,'shop','Piccadilly Delights',489,272,'Candies and chocolates.'],
+    [67,'shop','J.T. Jones Bookstore',498,209,'Books, stationery and lending library.']
+  ];
+  // [x1, y1, x2, y2, label lines, kind]
+  var ROOMS = [
+    [361,169,528,196,[],''],
+    [529,162,736,196,['PROMENADE','CAFÉ'],'food'],
+    [736,162,873,197,['CHELSEA','CHOWDER'],'food'],
+    [875,165,999,197,["KING'S VIEW",'ROOM'],'event'],
+    [1000,170,1055,197,['VICTORIA','ROOM'],'event'],
+    [361,196,420,214,[],''],
+    [440,196,490,219,[],''],
+    [490,196,506,219,[],''],
+    [376,221,440,258,['GAME','ROOM'],''],
+    [361,266,404,283,[],''],
+    [404,266,438,283,[],''],
+    [436,258,483,283,[],''],
+    [557,217,611,250,['EMBARKATION','ROOM'],'event'],
+    [553,264,611,284,[],''],
+    [612,197,715,283,["QUEEN'S",'SALON'],'event'],
+    [777,197,820,283,['BOARD','ROOM'],'event'],
+    [838,197,873,283,['REGENT','ROOM'],'event'],
+    [874,197,973,283,['ROYAL','SALON'],'event'],
+    [993,197,1053,283,['WEDDING','CHAPEL'],'event'],
+    [755,265,800,283,[],'']
+  ];
+  var WC = [[429,204],[413,273],[580,206],[978,205],[1001,264]];
+
+  // turn the map so the bow is at the top
+  function T(x, y) { return [345 - y, x]; }
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('map');
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag), k;
+    for (k in attrs) { e.setAttribute(k, attrs[k]); }
+    (parent || svg).appendChild(e); return e;
+  }
+  function text(x, y, str, cls) { var t = el('text', { x: x, y: y, 'class': cls }); t.textContent = str; return t; }
+  function pt(x, y) { var p = T(x, y); return p[0] + ' ' + p[1]; }
+
+  // hull
+  el('path', { d: 'M' + pt(40,240) + 'C' + pt(120,200) + ' ' + pt(220,170) + ' ' + pt(360,162) +
+    'L' + pt(1000,162) + 'C' + pt(1120,165) + ' ' + pt(1220,180) + ' ' + pt(1290,200) + 'C' + pt(1340,220) + ' ' + pt(1340,265) + ' ' + pt(1285,290) +
+    'C' + pt(1220,312) + ' ' + pt(1120,315) + ' ' + pt(1000,316) + 'L' + pt(360,316) + 'C' + pt(220,308) + ' ' + pt(120,278) + ' ' + pt(40,240) + 'Z',
+    fill: '#0f1f3c', stroke: '#d9b25f', 'stroke-width': 1.6 });
+
+  ROOMS.forEach(function (r) {
+    var a = T(r[0], r[3]);
+    el('rect', { x: a[0], y: a[1], width: r[3] - r[1], height: r[2] - r[0], rx: 2, 'class': 'room ' + r[5] });
+  });
+  ROOMS.forEach(function (r) {   // names go on after all rooms; narrow rooms read sideways
+    var a = T(r[0], r[3]), w = r[3] - r[1], h = r[2] - r[0], cx = a[0] + w / 2, cy = a[1] + h / 2;
+    if (!r[4].length) { return; }
+    if (w < 40 || r[4][0] === 'EMBARKATION') {
+      var side = text(cx, cy, r[4].join(' '), 'lbl');
+      side.setAttribute('transform', 'rotate(90 ' + cx + ' ' + cy + ')');
+      if (r[4][0] === 'EMBARKATION') { side.style.fontSize = '5px'; }
+      return;
+    }
+    r[4].forEach(function (line, i) { text(cx, cy + (i - (r[4].length - 1) / 2) * 8, line, 'lbl'); });
+  });
+  // observation bar (curved front)
+  el('path', { d: 'M' + pt(354,196) + 'C' + pt(300,200) + ' ' + pt(300,280) + ' ' + pt(354,284) + 'Z', 'class': 'room food' });
+
+  function label(x, y, str, cls) { var p = T(x, y); text(p[0], p[1], str, cls || 'lbl'); }
+  label(320,221,'OBSERVATION'); label(330,221,'BAR');
+  label(538,264,'MAIN HALL');
+  label(130,240,'BOW','lbl deck');
+  label(1085,240,'VICTORIA DECK','lbl deck'); label(1150,240,'BRITANNIA DECK','lbl deck'); label(1240,240,'CAPSTAN DECK','lbl deck');
+  label(1310,240,'STERN','lbl deck');
+
+  function box(x, y, str, w) { var p = T(x, y); el('rect', { x: p[0] - w / 2, y: p[1] - 5.5, width: w, height: 11, rx: 2, 'class': 'mini' }); text(p[0], p[1], str, 'minit'); }
+  WC.forEach(function (w) { box(w[0], w[1], 'WC', 13); });
+  box(506,273,'LIFT',17);
+  box(472,292,'i',11);
+  box(521,322,'ENTRANCE',42);
+  box(560,306,'START HERE',48);
+  box(990,332,'EXIT',24);
+
+  // chips
+  var chips = document.getElementById('chips'), filter = 'all';
+  function chip(key, name, color) {
+    var b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.setAttribute('aria-pressed', key === 'all' ? 'true' : 'false');
+    if (color) { var i = document.createElement('i'); i.style.background = color; b.appendChild(i); }
+    b.appendChild(document.createTextNode(name));
+    b.onclick = function () {
+      filter = key;
+      Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+      closeCard();
+      var first = null;
+      pins.forEach(function (p) {
+        var on = key === 'all' || p.d[1] === key;
+        p.g.classList.toggle('off', !on);
+        if (on && !first) { first = p; }
+      });
+      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { bring(first); }
+    };
+    chips.appendChild(b);
+  }
+  chip('all', 'All');
+  Object.keys(CATS).forEach(function (k) { chip(k, CATS[k].name, CATS[k].color); });
+
+  // pins, ordered bow to stern for Previous / Next
+  var pins = P.slice().sort(function (a, b) { return a[3] - b[3] || a[0] - b[0]; }).map(function (d) {
+    var p = T(d[3], d[4]);
+    var g = el('g', { 'class': 'pin', tabindex: 0, role: 'button', 'aria-label': d[0] + ', ' + d[2] });
+    el('circle', { cx: p[0], cy: p[1], r: 11.4, 'class': 'halo' }, g);
+    el('circle', { cx: p[0], cy: p[1], r: 8.8, fill: CATS[d[1]].color, 'class': 'dot' }, g);
+    var t = el('text', { x: p[0], y: p[1] }, g); t.textContent = d[0];
+    var pin = { g: g, d: d };
+    g.addEventListener('click', function () { openCard(pin); });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(pin); } });
+    return pin;
+  });
+
+  var card = document.getElementById('card'), current = null;
+  function bring(pin) {   // put the pin in the middle of the clear part of the screen
+    var r = pin.g.getBoundingClientRect(), head = document.querySelector('header').offsetHeight;
+    var clear = head + (window.innerHeight - head - 210) / 2;
+    window.scrollBy({ top: r.top + r.height / 2 - clear, behavior: 'smooth' });
+  }
+  function openCard(pin) {
+    if (current) { current.g.classList.remove('sel'); }
+    current = pin; pin.g.classList.add('sel'); pin.g.parentNode.appendChild(pin.g);
+    var d = pin.d;
+    document.getElementById('cCat').textContent = CATS[d[1]].name + '  ·  No. ' + d[0];
+    document.getElementById('cName').textContent = d[2];
+    document.getElementById('cText').textContent = d[5] || '';
+    document.getElementById('cMore').textContent = d[1] === 'exp' ? "Scan the numbered placard's QR code there for the ship's audio guide."
+      : d[1] === 'photo' ? "Part of the ship's Historic Photo Walk." : '';
+    card.classList.add('open');
+    bring(pin);
+  }
+  function closeCard() { card.classList.remove('open'); if (current) { current.g.classList.remove('sel'); current = null; } }
+  function step(n) {
+    var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; });
+    var i = list.indexOf(current);
+    openCard(list[(i + n + list.length) % list.length]);
+  }
+  document.getElementById('close').onclick = closeCard;
+  document.getElementById('prev').onclick = function () { step(-1); };
+  document.getElementById('next').onclick = function () { step(1); };
+})();
+</script>
+</body>
+</html>
