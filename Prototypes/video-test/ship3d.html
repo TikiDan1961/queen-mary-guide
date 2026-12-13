@@ -51,7 +51,7 @@
     <button id="reset" type="button">Reset view</button>
   </div>
   <div class="decks" id="decks"></div>
-  <p class="note">Test model: simple blocks, not to scale or true shape. Deck contents from the ship's 2026 guide map. Not an official Queen Mary publication.</p>
+  <p class="note">Test model: drawn from a side photo, not exact. Lower decks are simplified. Deck contents from the ship's 2026 guide map. Not an official Queen Mary publication.</p>
 </div>
 
 <div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
@@ -76,38 +76,53 @@
     { name: 'Ground Floor', short: 'Ground', level: 'Level 1', text: 'Wharf entrance, Queen’s Landing shop and the security office with lost and found.' }
   ];
 
-  // ---------- shape ----------  x: bow (-500) to stern (+500), z: across, y: up
-  function outline(bow, stern, half) {          // rounded pointed bow, rounded stern (a convex shape)
-    var len = stern - bow, top = [], i, t, x, z;
-    for (i = 0; i <= 18; i++) {
-      t = i / 18; x = bow + len * t;
-      if (t < 0.32) { z = half * Math.sin(t / 0.32 * Math.PI / 2); }
-      else if (t > 0.86) { z = half * (0.45 + 0.55 * Math.cos((t - 0.86) / 0.14 * Math.PI / 2)); }
+  // ---------- shape ----------  x: bow (-500) to stern (+500), z: across, y: up from the water
+  // Proportions from the published length (1,019 1/2 ft) and beam (118 ft) and a side photograph.
+  function outline(bow, stern, half, bt, bm, st, sm) {   // one side of a deck, bow to stern
+    var N = 28, side = [], i, t, u, z;
+    for (i = 0; i <= N; i++) {
+      t = (1 - Math.cos(Math.PI * i / N)) / 2;
+      if (t < bt) { z = half * (bm + (1 - bm) * Math.sin(t / bt * Math.PI / 2)); }
+      else if (t > 1 - st) { u = (t - (1 - st)) / st; z = half * (sm + (1 - sm) * Math.sqrt(Math.max(0, 1 - u * u))); }
       else { z = half; }
-      top.push([x, z]);
+      side.push([bow + (stern - bow) * t, z]);
     }
-    var pts = top.slice();
-    for (i = top.length - 1; i > 0; i--) { pts.push([top[i][0], -top[i][1]]); }
-    return pts;
+    return side;
   }
-  var H = 19;   // height of one deck
-  // bottom first. d = index in DECKS
+  function ringOf(side) {
+    var r = side.slice(), i;
+    for (i = side.length - 1; i >= 0; i--) { r.push([side[i][0], -side[i][1]]); }
+    return r;
+  }
+  // deck floor heights, bottom first, and how much each follows the upward sweep of the hull
+  var LEVEL = [0, 28, 56, 86, 116, 150, 192, 232, 262];
+  var SWEEP = [0, .15, .4, .7, 1, 1, .8, .6, .5];
+  function sheer(x) { if (x > 0) { return 12 * (x / 500) * (x / 500); } var u = Math.max(0, -x - 100) / 400; return 56 * u * u; }
+  function deckY(j, x) { return LEVEL[j] + SWEEP[j] * sheer(x); }
+  function hull(j) {                                      // the hull leans out at the bow and stern as it rises
+    var half = [50, 54, 57, 58, 58, 58][j];
+    return outline(-482 - 18 * Math.min(1, LEVEL[j] / 150), 476 + 24 * Math.min(1, LEVEL[j] / 116), half, .3, 0, .14, .25);
+  }
+  var RED = [152, 46, 38], BLACK = [34, 38, 50], WHITE = [234, 229, 214];
+  // bottom first. d = index in DECKS. win = [spacing, low, high, width]
   var LAYERS = [
-    { d: 7, shape: outline(-470, 476, 50), color: [150, 44, 38] },    // red bottom
-    { d: 6, shape: outline(-480, 484, 55), color: [30, 34, 44] },
-    { d: 5, shape: outline(-488, 490, 59), color: [30, 34, 44] },
-    { d: 4, shape: outline(-494, 495, 61), color: [30, 34, 44] },
-    { d: 3, shape: outline(-500, 500, 63), color: [30, 34, 44] },
-    { d: 2, shape: outline(-305, 420, 58), color: [232, 227, 212] },  // white upper decks
-    { d: 1, shape: outline(-265, 320, 48), color: [232, 227, 212] },
-    { d: 0, shape: outline(-245, 240, 39), color: [232, 227, 212] }
+    { d: 7, lo: hull(0), hi: hull(1), color: BLACK, boot: true },
+    { d: 6, lo: hull(1), hi: hull(2), color: BLACK, win: [17, .5, .62, 3] },
+    { d: 5, lo: hull(2), hi: hull(3), color: BLACK, win: [15, .5, .62, 3] },
+    { d: 4, lo: hull(3), hi: hull(4), color: BLACK, win: [15, .45, .57, 3] },
+    { d: 3, lo: hull(4), hi: hull(5), color: WHITE, win: [12, .28, .48, 4] },
+    { d: 2, lo: outline(-292, 440, 57, .07, .7, .12, .35), color: WHITE, win: [11, .28, .72, 6.5] },
+    { d: 1, lo: outline(-278, 330, 42, .08, .6, .1, .5), floor: outline(-292, 425, 56, .07, .7, .12, .35), color: WHITE, win: [15, .24, .5, 6], boats: true },
+    { d: 0, lo: outline(-262, 240, 34, .09, .6, .1, .6), floor: outline(-278, 340, 48, .08, .6, .1, .5), color: WHITE, win: [17, .3, .68, 6] }
   ];
-  var FUNNELS = [{ x: -130, h: 112 }, { x: 10, h: 106 }, { x: 150, h: 100 }];
+  LAYERS.forEach(function (L) { if (!L.hi) { L.hi = L.lo; } });
+  var FUNNELS = [{ x: -143, h: 160 }, { x: -5, h: 138 }, { x: 130, h: 118 }];
+  var MASTS = [{ x: -300, base: 5, top: 578 }, { x: 292, base: 7, top: 518 }];
 
   // ---------- view ----------
   var cv = document.getElementById('view'), g = cv.getContext('2d');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var START = { yaw: 0.55, pitch: 0.36, zoom: 1 };
+  var START = { yaw: 0.55, pitch: 0.3, zoom: 1 };
   var yaw = START.yaw, pitch = START.pitch, zoom = 1;
   var apart = 0, apartGoal = 0, sel = null, touched = false, turnTo = null, clock = 0, gapMax = 80;
   var W = 0, Hpx = 0, lift = 0, liftGoal = 0, faces = [];
@@ -121,87 +136,185 @@
   function setCamera() {
     cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
     var margin = 78 * apart;                       // room on the left for deck names
-    var together = Math.min(W / 1070, Hpx / 430), pulled = (W - 78) / 1060;
-    gapMax = Math.max(60, Math.min(210, (Hpx * 0.78 / (pulled * 1.02) - 340) / 7));   // spread to fill a tall screen
-    S = (together + (pulled - together) * apart) * 1.02 * zoom; CX = margin + (W - margin) / 2; CY = Hpx * 0.52 - lift;
+    var together = Math.min(W / 1070, Hpx / 600), pulled = (W - 78) / 1060;
+    gapMax = Math.max(50, Math.min(200, (Hpx * 0.8 / (pulled * 1.02) - 470) / 7));   // spread to fill a tall screen
+    S = (together + (pulled - together) * apart) * 1.02 * zoom; CX = margin + (W - margin) / 2; CY = Hpx * 0.54 - lift;
   }
   function P(x, y, z) {
     var xr = x * cy_ - z * sy_, zr = x * sy_ + z * cy_;
-    var depth = zr * cp_ - y * sp_, k = 9000 / (9000 + depth);
-    return [CX + xr * S * k, CY - (y * cp_ + zr * sp_) * S * k, depth];
+    var yy = y - (210 - 20 * apart);              // turn about the middle of the ship
+    var depth = zr * cp_ - yy * sp_, k = 9000 / (9000 + depth);
+    return [CX + xr * S * k, CY - (yy * cp_ + zr * sp_) * S * k, depth];
   }
   function facing(nx, nz) { return nx * sy_ + nz * cy_ < 0; }     // is this side turned toward us?
-  function poly(pts, fill, line, width) {
+  function path(pts, open) {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length; i++) { g.lineTo(pts[i][0], pts[i][1]); }
-    g.closePath(); g.fillStyle = fill; g.fill();
+    if (!open) { g.closePath(); }
+  }
+  function poly(pts, fill, line, width) {
+    path(pts); g.fillStyle = fill; g.fill();
     if (line) { g.strokeStyle = line; g.lineWidth = width || 1; g.stroke(); }
   }
+  function seg(a, b, color, width) {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
   function rgb(c, k) { return 'rgb(' + Math.round(Math.min(255, c[0] * k)) + ',' + Math.round(Math.min(255, c[1] * k)) + ',' + Math.round(Math.min(255, c[2] * k)) + ')'; }
+  function shade(nx, nz) { return 0.8 + 0.32 * Math.max(0, -(nx * sy_ + nz * cy_)) - 0.1 * (nx * cy_ - nz * sy_); }
+  function off(i) { return (i - 3.5) * gapMax * apart; }     // how far layer i has moved when pulled apart
 
-  function layerY(i) {                             // bottom of layer i, centred on the ship
-    var gap = gapMax * apart;
-    return -((LAYERS.length * H + (LAYERS.length - 1) * gap) / 2) + i * (H + gap) - 20;
+  // a deck surface drawn as cross strips, so it follows the sweep of the hull
+  function surface(side, level, dy, color, d) {
+    var i, a, b, q;
+    for (i = 0; i < side.length - 1; i++) {
+      a = side[i]; b = side[i + 1];
+      q = [P(a[0], deckY(level, a[0]) + dy, a[1]), P(b[0], deckY(level, b[0]) + dy, b[1]), P(b[0], deckY(level, b[0]) + dy, -b[1]), P(a[0], deckY(level, a[0]) + dy, -a[1])];
+      poly(q, color, color, 0.8); faces.push({ d: d, pts: q });
+    }
+  }
+  function edge(side, level, dy, color, width) {
+    path(ringOf(side).map(function (p) { return P(p[0], deckY(level, p[0]) + dy, p[1]); }));
+    g.strokeStyle = color; g.lineWidth = width; g.stroke();
+  }
+
+  function boat(x, s, i) {                                // one lifeboat on its davits, s = which side
+    var dy = off(i), y = deckY(6, x) + dy + 17, zo = s * 56, zi = s * 45, on = sel === 1;
+    var white = on ? '#ffe9a8' : '#f4f1e6';
+    [x - 16, x + 16].forEach(function (dx) { seg(P(dx, y - 17, s * 46), P(dx, y + 20, s * 49), '#b9b4a6', Math.max(0.6, 2.4 * S)); seg(P(dx, y + 20, s * 49), P(dx, y + 12, zo), '#b9b4a6', Math.max(0.6, 2 * S)); });
+    poly([P(x - 19, y + 9, zi), P(x + 19, y + 9, zi), P(x + 19, y + 9, zo), P(x - 19, y + 9, zo)], '#cfc9b8');
+    var q = [P(x - 20, y + 10, zo), P(x - 13, y - 3, zo), P(x + 13, y - 3, zo), P(x + 20, y + 10, zo), P(x + 10, y + 15, zo), P(x - 10, y + 15, zo)];
+    poly(q, white, 'rgba(30,34,46,.55)', 0.6);
+    seg(P(x - 18, y + 8, zo), P(x + 18, y + 8, zo), '#8a3a30', Math.max(0.6, 2 * S));
+    faces.push({ d: 1, pts: q });
+  }
+  function boats(i, near) {
+    [1, -1].forEach(function (s) {
+      if (facing(0, s) !== near) { return; }
+      var xs = [], n;
+      for (n = 0; n < 12; n++) { xs.push(-165 + n * 45); }               // 24 boats, 12 a side
+      xs.sort(function (a, b) { return P(b, 210, s * 52)[2] - P(a, 210, s * 52)[2]; }).forEach(function (x) { boat(x, s, i); });
+    });
   }
 
   function drawLayer(L, i) {
-    var y0 = layerY(i), y1 = y0 + H, pts = L.shape, n = pts.length, k;
-    var on = sel === L.d, base = on ? [233, 186, 82] : L.color;
+    var dy = off(i), lo = ringOf(L.lo), hi = ringOf(L.hi), n = lo.length, k, along = 0;
+    var on = sel === L.d, base = on ? [233, 186, 82] : L.color, white = L.color === WHITE;
+    var teak = on ? '#f4d27a' : (white ? '#b8976a' : '#7d6846');
+    if (L.floor) { surface(L.floor, i, dy, teak, L.d); edge(L.floor, i, dy, 'rgba(244,241,230,.7)', Math.max(0.7, 3 * S)); }
+    if (L.boats) { boats(i, false); }
+    var walls = [];
     for (k = 0; k < n; k++) {
-      var a = pts[k], b = pts[(k + 1) % n];
-      var nx = b[1] - a[1], nz = -(b[0] - a[0]);                        // edge normal
-      if (nx * (a[0] + b[0]) / 2 + nz * (a[1] + b[1]) / 2 < 0) { nx = -nx; nz = -nz; }   // point it outward
-      var len = Math.sqrt(nx * nx + nz * nz) || 1; nx /= len; nz /= len;
+      var a = lo[k], b = lo[(k + 1) % n], c = hi[(k + 1) % n], d = hi[k];
+      var nx = b[1] - a[1], nz = -(b[0] - a[0]), len = Math.sqrt(nx * nx + nz * nz);
+      var from = along; along += len;
+      if (len < 0.01) { continue; }
+      nx /= len; nz /= len;
+      var mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      if (nx * (mx - (L.lo[0][0] + L.lo[L.lo.length - 1][0]) / 2) + nz * mz < 0) { nx = -nx; nz = -nz; }   // point it outward
       if (!facing(nx, nz)) { continue; }
-      var light = 0.82 + 0.3 * Math.max(0, -(nx * sy_ + nz * cy_)) - 0.12 * (nx * cy_ - nz * sy_);
-      var q = [P(a[0], y0, a[1]), P(b[0], y0, b[1]), P(b[0], y1, b[1]), P(a[0], y1, a[1])];
-      var c = rgb(base, light);
-      poly(q, c, c, 0.8);
-      faces.push({ d: L.d, pts: q });
-      if (L.color[0] === 232 && !on) {                                   // a row of windows on the white decks
-        g.strokeStyle = 'rgba(30,42,70,.55)'; g.lineWidth = Math.max(1, H * S * 0.22); g.setLineDash([2.2, 3]);
-        var m1 = P(a[0], y0 + H * 0.55, a[1]), m2 = P(b[0], y0 + H * 0.55, b[1]);
-        g.beginPath(); g.moveTo(m1[0], m1[1]); g.lineTo(m2[0], m2[1]); g.stroke(); g.setLineDash([]);
-      }
+      walls.push({ a: a, b: b, c: c, d: d, light: shade(nx, nz), from: from, len: len, depth: P(mx, LEVEL[i], mz)[2] });
     }
-    var top = pts.map(function (p) { return P(p[0], y1, p[1]); });
-    var deckColor = on ? '#f4d27a' : (L.color[0] === 232 ? '#c9ab7c' : '#7d6846');
-    poly(top, deckColor, on ? '#fff3cf' : 'rgba(217,178,95,.85)', on ? 2.2 : 0.9);
-    faces.push({ d: L.d, pts: top });
+    walls.sort(function (p, q) { return q.depth - p.depth; }).forEach(function (w) {
+      function at(u, v) {                                  // u along the wall, v from deck to deck
+        var xl = w.a[0] + (w.b[0] - w.a[0]) * u, zl = w.a[1] + (w.b[1] - w.a[1]) * u;
+        var xh = w.d[0] + (w.c[0] - w.d[0]) * u, zh = w.d[1] + (w.c[1] - w.d[1]) * u;
+        var yl = deckY(i, xl), yh = deckY(i + 1, xh);
+        return P(xl + (xh - xl) * v, yl + (yh - yl) * v + dy, zl + (zh - zl) * v);
+      }
+      var q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], col = rgb(base, w.light);
+      poly(q, col, col, 0.8);
+      faces.push({ d: L.d, pts: q });
+      if (L.boot && !on) { var red = rgb(RED, w.light); poly([at(0, 0), at(1, 0), at(1, .6), at(0, .6)], red, red, 0.8); }
+      if (L.win) {
+        var sp = L.win[0], s, color = on ? 'rgba(80,58,20,.7)' : (white ? 'rgba(30,42,70,.72)' : 'rgba(205,196,160,.4)');
+        for (s = Math.ceil(w.from / sp) * sp; s < w.from + w.len; s += sp) {
+          var u = (s - w.from) / w.len;
+          seg(at(u, L.win[1]), at(u, L.win[2]), color, Math.max(0.7, L.win[3] * S * Math.max(0.35, w.light - 0.55) * 1.4));
+        }
+      }
+      if (i === 4 && !on) { seg(at(0, .03), at(1, .03), 'rgba(20,22,30,.8)', Math.max(0.6, 2 * S)); }
+    });
+    surface(L.hi, i + 1, dy, teak, L.d);
+    if (apart > 0.05 || on) { edge(L.hi, i + 1, dy, on ? '#fff3cf' : 'rgba(217,178,95,.85)', on ? 2 : 0.9); }
+    else if (white) { edge(L.hi, i + 1, dy, 'rgba(250,248,240,.75)', Math.max(0.6, 2.6 * S)); }
+    if (L.boats) { boats(i, true); }
   }
 
-  function ring(x, y, r, lean) {
+  // ---------- funnels, bridge, masts ----------
+  function ring(x, y, rx, rz, lean) {
     var out = [], i, a;
-    for (i = 0; i < 20; i++) { a = i / 20 * Math.PI * 2; out.push({ p: P(x + lean + Math.cos(a) * r, y, Math.sin(a) * r), a: a }); }
+    for (i = 0; i < 24; i++) { a = i / 24 * Math.PI * 2; out.push(P(x + lean + Math.cos(a) * rx, y, Math.sin(a) * rz)); }
     return out;
   }
-  function tube(x, y0, y1, r, lean0, lean1, color) {
-    var lo = ring(x, y0, r, lean0), hi = ring(x, y1, r, lean1), i, j, a;
-    for (i = 0; i < 20; i++) {
-      j = (i + 1) % 20; a = (lo[i].a + (i + 0.5 === 20 ? 0 : Math.PI / 20));
-      if (!facing(Math.cos(a), Math.sin(a))) { continue; }
-      var light = 0.75 + 0.45 * Math.max(0, -(Math.cos(a) * sy_ + Math.sin(a) * cy_));
-      var c = rgb(color, light);
-      poly([lo[i].p, lo[j].p, hi[j].p, hi[i].p], c, c, 0.8);
+  function funnel(f) {
+    var base = deckY(8, f.x) + off(7), h = f.h, rx = 34, rz = 26, lean = 13;
+    function band(t0, t1, color) {
+      var lo = ring(f.x, base + h * t0, rx, rz, lean * t0), hi = ring(f.x, base + h * t1, rx, rz, lean * t1), i, j, a, nx, nz, len;
+      for (i = 0; i < 24; i++) {
+        j = (i + 1) % 24; a = (i + 0.5) / 24 * Math.PI * 2;
+        nx = Math.cos(a) / rx; nz = Math.sin(a) / rz; len = Math.sqrt(nx * nx + nz * nz); nx /= len; nz /= len;
+        if (!facing(nx, nz)) { continue; }
+        var q = [lo[i], lo[j], hi[j], hi[i]], c = rgb(color, shade(nx, nz) * 1.04);
+        poly(q, c, c, 0.8); faces.push({ d: 0, pts: q });
+      }
     }
-    return hi.map(function (v) { return v.p; });
+    var red = [204, 62, 42], black = [30, 32, 40];
+    band(0, .22, red); band(.22, .25, black); band(.25, .46, red); band(.46, .49, black); band(.49, .7, red); band(.7, 1, black);
+    poly(ring(f.x, base + h, rx, rz, lean), '#3a3f4d', '#0b0c10', 1);
+    poly(ring(f.x, base + h, rx * 0.72, rz * 0.72, lean), '#0e0f14');
+  }
+  function box(x0, x1, half, y0, y1, color, windows, d) {
+    var c = [[x0, half], [x1, half], [x1, -half], [x0, -half]], n = [[0, 1], [1, 0], [0, -1], [-1, 0]], k;
+    for (k = 0; k < 4; k++) {
+      if (!facing(n[k][0], n[k][1])) { continue; }
+      var a = c[k], b = c[(k + 1) % 4], col = rgb(color, shade(n[k][0], n[k][1]));
+      var q = [P(a[0], y0, a[1]), P(b[0], y0, b[1]), P(b[0], y1, b[1]), P(a[0], y1, a[1])];
+      poly(q, col, col, 0.8); faces.push({ d: d, pts: q });
+      if (windows) {
+        g.setLineDash([Math.max(1.5, 7 * S), Math.max(1, 3 * S)]);
+        seg(P(a[0], y0 + (y1 - y0) * 0.6, a[1]), P(b[0], y0 + (y1 - y0) * 0.6, b[1]), 'rgba(28,40,68,.85)', Math.max(1, (y1 - y0) * S * 0.3));
+        g.setLineDash([]);
+      }
+    }
+    poly([P(x0, y1, half), P(x1, y1, half), P(x1, y1, -half), P(x0, y1, -half)], rgb(color, 0.86));
+  }
+  function mast(m, fore) {
+    var deck = deckY(8, m.x) + off(7), foot = deckY(m.base, m.x) + off(7), y0 = foot + (deck - foot) * apart;
+    var top = m.top + off(7) - (m.top - 420) * apart;
+    function at(t) { return P(m.x + 16 * t, y0 + (top - y0) * t, 0); }
+    seg(at(0), at(0.6), '#e0c58a', Math.max(1.3, 6 * S)); seg(at(0.6), at(1), '#e0c58a', Math.max(1, 3.6 * S));
+    var t = 0.82, y = y0 + (top - y0) * t;
+    seg(P(m.x + 16 * t, y, -30), P(m.x + 16 * t, y, 30), '#e0c58a', Math.max(0.8, 2.4 * S));
+    if (fore) { var cy = y0 + (top - y0) * 0.62; box(m.x + 2, m.x + 18, 8, cy, cy + 14, WHITE, false, 0); }
+  }
+  function rigging() {
+    if (apart > 0.6) { return; }
+    var f = MASTS[0], a = MASTS[1], fy = f.top + off(7), ay = a.top + off(7), line = 'rgba(215,220,230,' + (0.38 * (1 - apart / 0.6)) + ')', w = 0.7;
+    var ft = P(f.x + 16, fy, 0), at = P(a.x + 16, ay, 0);
+    seg(ft, P(-496, deckY(5, -496) + off(4), 0), line, w);
+    seg(ft, at, line, w);
+    seg(at, P(496, deckY(5, 496) + off(4), 0), line, w);
+    [1, -1].forEach(function (s) {
+      var fm = P(f.x + 13, fy - 110, 0), am = P(a.x + 13, ay - 90, 0);
+      seg(fm, P(f.x - 60, deckY(5, f.x - 60) + off(4), s * 50), line, w); seg(fm, P(f.x + 40, deckY(6, f.x + 40) + off(5), s * 55), line, w);
+      seg(am, P(a.x - 40, deckY(6, a.x) + off(5), s * 54), line, w); seg(am, P(a.x + 90, deckY(6, a.x + 90) + off(5), s * 50), line, w);
+    });
   }
   function drawTopThings() {
-    var base = layerY(LAYERS.length - 1) + H;
-    var things = FUNNELS.map(function (f) {
-      return { depth: P(f.x, base, 0)[2], draw: function () {
-        var mid = base + f.h * 0.72, leanMid = 20 * 0.72;
-        tube(f.x, base, mid, 25, 0, leanMid, [190, 52, 40]);
-        poly(tube(f.x, mid, base + f.h, 25, leanMid, 20, [28, 30, 38]), '#2b2f3b', '#0b0c10');
-      } };
+    var things = [];
+    function add(x, y, fn) { things.push({ depth: P(x, y, 0)[2], draw: fn }); }
+    var top = function (x) { return deckY(8, x) + off(7); };
+    FUNNELS.forEach(function (f) { add(f.x, top(f.x), function () { funnel(f); }); });
+    MASTS.forEach(function (m, i) { add(m.x, top(m.x), function () { mast(m, i === 0); }); });
+    add(-238, top(-238), function () {                               // wheelhouse and bridge wings
+      var y = top(-238);
+      box(-256, -244, 56, y - 12, y + 7, WHITE, false, 0);
+      box(-258, -218, 30, y, y + 28, WHITE, true, 0);
     });
-    [[-205, 150], [215, 140]].forEach(function (m) {
-      things.push({ depth: P(m[0], base, 0)[2], draw: function () {
-        var a = P(m[0], base - H * 2, 0), b = P(m[0] + 18, base + m[1], 0);
-        g.strokeStyle = '#d9b25f'; g.lineWidth = Math.max(1.2, 4 * S);
-        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-      } });
+    [[-92, -62, 15, 17], [-48, -34, 9, 26], [52, 88, 17, 15], [180, 214, 14, 16]].forEach(function (b) {   // houses and vents between the funnels
+      add((b[0] + b[1]) / 2, top(b[0]), function () { var y = top(b[0]); box(b[0], b[1], b[2], y, y + b[3], WHITE, false, 0); });
     });
+    rigging();
     things.sort(function (a, b) { return b.depth - a.depth; }).forEach(function (t) { t.draw(); });
   }
 
@@ -209,7 +322,7 @@
     if (apart < 0.5) { return; }
     g.globalAlpha = (apart - 0.5) * 2; g.font = '700 12px Lato, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     LAYERS.forEach(function (L, i) {
-      var y = P(0, layerY(i) + H / 2, 0)[1], on = sel === L.d;
+      var y = P(0, (LEVEL[i] + LEVEL[i + 1]) / 2 + off(i), 0)[1], on = sel === L.d;
       g.fillStyle = on ? '#ffe9a8' : '#f3ead3';
       g.fillText(DECKS[L.d].short, 8, y);
       faces.push({ d: L.d, pts: [[0, y - 14], [78, y - 14], [78, y + 14], [0, y + 14]] });
@@ -222,10 +335,11 @@
     setCamera(); faces = [];
     g.clearRect(0, 0, W, Hpx);
     if (apart < 0.02) {                               // sea, only while the ship is together
-      var sea = [], i, a, y = layerY(0) + 6;
-      for (i = 0; i < 40; i++) { a = i / 40 * Math.PI * 2; sea.push(P(Math.cos(a) * 620, y, Math.sin(a) * 250)); }
-      poly(sea, 'rgba(32,86,128,.45)', 'rgba(150,200,230,.25)');
+      var sea = [], i, a;
+      for (i = 0; i < 48; i++) { a = i / 48 * Math.PI * 2; sea.push(P(Math.cos(a) * 640, 0, Math.sin(a) * 250)); }
+      poly(sea, 'rgba(36,98,142,.5)', 'rgba(150,200,230,.25)');
     }
+    g.lineJoin = 'round';
     LAYERS.forEach(drawLayer);
     drawTopThings();
     drawNames();
@@ -302,7 +416,7 @@
       if (start) { start.moved += Math.abs(dx) + Math.abs(dy); }
       yaw += dx * 0.009; pitch = Math.max(0.16, Math.min(1.45, pitch + dy * 0.006));
     } else if (count() === 2) {
-      var now = spread(); if (pinch) { zoom = Math.max(0.7, Math.min(3, zoom * now / pinch)); } pinch = now;
+      var now = spread(); if (pinch) { zoom = Math.max(0.7, Math.min(4, zoom * now / pinch)); } pinch = now;
     }
     animate();
   });
@@ -317,7 +431,7 @@
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(3, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
 
   window.addEventListener('resize', size);
   size(); animate();
