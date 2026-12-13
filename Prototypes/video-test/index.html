@@ -308,8 +308,8 @@
     b.addEventListener('pointerleave', function () { off(b); });
     b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { on(b); off(b); } });
   });
-  // Test: the first button opens the Promenade Deck map (after its glow has shown)
-  document.querySelector('.btn').addEventListener('click', function () { setTimeout(function () { location.href = 'map.html'; }, 350); });
+  // Test: the first button opens the deck stack (after its glow has shown)
+  document.querySelector('.btn').addEventListener('click', function () { setTimeout(function () { location.href = 'decks.html'; }, 350); });
 })();
 </script></body>
 </html>
