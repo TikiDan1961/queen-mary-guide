@@ -41,7 +41,7 @@
       <a class="back" href="decks.html" aria-label="Back to the stacked decks"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
       <h1>The Ship in 3D</h1>
     </div>
-    <p class="hint">Drag to turn &middot; pinch to zoom &middot; tap a deck</p>
+    <p class="hint">Drag sideways to turn &middot; pinch to zoom &middot; tap a deck</p>
   </header>
 
   <canvas id="view" aria-label="3D model of the ship. Use the deck buttons below to pick a deck."></canvas>
@@ -413,11 +413,10 @@
   apartBtn.onclick = function () {
     touched = true; apartGoal = apartGoal ? 0 : 1; zoom = 1;
     apartBtn.setAttribute('aria-pressed', apartGoal ? 'true' : 'false');
-    turnTo = apartGoal ? { yaw: 0.14, pitch: 0.55 } : { yaw: START.yaw, pitch: START.pitch };   // swing to the clearest angle
     apartBtn.textContent = apartGoal ? 'Put ship together' : 'Pull decks apart';
     animate();
   };
-  document.getElementById('reset').onclick = function () { touched = true; turnTo = apartGoal ? { yaw: 0.14, pitch: 0.55 } : { yaw: START.yaw, pitch: START.pitch }; zoom = 1; closeCard(); };
+  document.getElementById('reset').onclick = function () { touched = true; turnTo = { yaw: START.yaw, pitch: START.pitch }; zoom = 1; closeCard(); };
 
   // ---------- turn, zoom, tap ----------
   function inside(pt, pts) {
@@ -441,7 +440,7 @@
     var dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
     if (count() === 1) {
       if (start) { start.moved += Math.abs(dx) + Math.abs(dy); }
-      yaw += dx * 0.009; pitch = Math.max(0.16, Math.min(1.45, pitch + dy * 0.006));
+      yaw += dx * 0.009;                                   // turn only: dragging never tilts the ship
     } else if (count() === 2) {
       var now = spread(); if (pinch) { zoom = Math.max(0.7, Math.min(4, zoom * now / pinch)); } pinch = now;
     }
