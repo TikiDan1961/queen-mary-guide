@@ -460,6 +460,9 @@
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
 
+  if (/[?&]from=home/.test(location.search)) {          // opened from the home screen: back arrow returns there
+    var back = document.querySelector('.back'); back.href = './'; back.setAttribute('aria-label', 'Back to the home screen');
+  }
   window.addEventListener('resize', size);
   size(); animate();
 })();
