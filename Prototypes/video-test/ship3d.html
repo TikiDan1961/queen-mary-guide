@@ -11,13 +11,14 @@
   * { box-sizing:border-box; }
   body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; overflow:hidden; }
   .phone { width:100%; max-width:430px; height:100vh; height:100dvh; display:flex; flex-direction:column; background:linear-gradient(#0a1330,#1a2a55 55%,#0a1330); }
-  header { position:relative; padding:10px 12px 0; }
-  .back { position:absolute; left:12px; top:10px; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
-  h1 { margin:0; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; color:var(--gold); }
-  h1 span { display:block; }
-  h1 .t1 { font-size:11px; letter-spacing:4px; }
-  h1 .t2 { font-size:28px; line-height:1.1; letter-spacing:1px; color:var(--gold-hi); }
-  h1 .t3 { width:250px; max-width:100%; margin:3px auto 0; padding:3px 0; font-size:13px; letter-spacing:1.5px; white-space:nowrap; border-top:1px solid var(--gold); border-bottom:1px solid var(--gold); }
+  header { position:relative; padding:22px 18px 0; }
+  .back { position:absolute; left:10px; top:12px; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  /* title block copied from the opening screen (index.html) */
+  .title { text-align:center; font-family:'Cinzel',Georgia,serif; color:var(--gold); }
+  .title .small { font-size:13px; letter-spacing:5px; }
+  .title .big { font-size:38px; line-height:1.05; letter-spacing:1px; color:var(--gold-hi); }
+  .banner { margin:8px auto 0; width:92%; border-top:1px solid var(--gold); border-bottom:1px solid var(--gold); padding:5px 0; font-size:19px; letter-spacing:2px; }
+  .banner span { display:block; border-top:1px solid rgba(217,178,95,.45); border-bottom:1px solid rgba(217,178,95,.45); padding:3px 0; }
   .hint { text-align:center; font-size:13px; color:var(--gold); margin:6px 0 0; }
   canvas { flex:1; min-height:0; width:100%; display:block; touch-action:none; cursor:grab; }
   .controls { display:flex; gap:8px; justify-content:center; padding:0 12px 8px; }
@@ -41,11 +42,11 @@
 <div class="phone">
   <header>
       <a class="back" href="./" aria-label="Back to the home screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <h1>
-      <span class="t1">THE RMS</span>
-      <span class="t2">QUEEN MARY</span>
-      <span class="t3">VOYAGE THROUGH TIME</span>
-    </h1>
+    <div class="title" role="heading" aria-level="1">
+      <div class="small">THE RMS</div>
+      <div class="big">QUEEN MARY</div>
+      <div class="banner"><span>VOYAGE THROUGH TIME</span></div>
+    </div>
     <p class="hint">Drag sideways to turn &middot; pinch to zoom &middot; tap a deck</p>
   </header>
 
