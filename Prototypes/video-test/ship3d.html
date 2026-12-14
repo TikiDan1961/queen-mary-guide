@@ -11,11 +11,14 @@
   * { box-sizing:border-box; }
   body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; overflow:hidden; }
   .phone { width:100%; max-width:430px; height:100vh; height:100dvh; display:flex; flex-direction:column; background:linear-gradient(#0a1330,#1a2a55 55%,#0a1330); }
-  header { padding:10px 12px 0; }
-  .top { display:flex; align-items:center; gap:10px; }
-  .back { flex:none; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
-  h1 { margin:0; flex:1; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:21px; color:var(--gold-hi); letter-spacing:1px; padding-right:50px; }
-  .hint { text-align:center; font-size:13px; color:var(--gold); margin:8px 0 0; }
+  header { position:relative; padding:10px 12px 0; }
+  .back { position:absolute; left:12px; top:10px; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  h1 { margin:0; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; color:var(--gold); }
+  h1 span { display:block; }
+  h1 .t1 { font-size:11px; letter-spacing:4px; }
+  h1 .t2 { font-size:28px; line-height:1.1; letter-spacing:1px; color:var(--gold-hi); }
+  h1 .t3 { width:250px; max-width:100%; margin:3px auto 0; padding:3px 0; font-size:13px; letter-spacing:1.5px; white-space:nowrap; border-top:1px solid var(--gold); border-bottom:1px solid var(--gold); }
+  .hint { text-align:center; font-size:13px; color:var(--gold); margin:6px 0 0; }
   canvas { flex:1; min-height:0; width:100%; display:block; touch-action:none; cursor:grab; }
   .controls { display:flex; gap:8px; justify-content:center; padding:0 12px 8px; }
   .controls button, .controls a { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:#101f38; border:1px solid #9a7a42; border-radius:999px; padding:9px 14px 7px; cursor:pointer; text-decoration:none; }
@@ -24,23 +27,25 @@
   .decks button { font:700 12.5px 'Lato',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:9px; padding:8px 2px; cursor:pointer; }
   .decks button[aria-pressed="true"] { color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-color:#f4d98d; }
   .note { font-size:11px; line-height:1.4; color:#a9a38f; padding:0 18px calc(8px + env(safe-area-inset-bottom)); margin:0; text-align:center; }
-  .card { position:fixed; left:50%; bottom:0; transform:translate(-50%,14px); width:calc(100% - 20px); max-width:410px; z-index:10; background:linear-gradient(#17294a,#0d1830); border:1px solid var(--gold); border-radius:16px; padding:12px 16px 14px; box-shadow:0 6px 24px rgba(0,0,0,.6); opacity:0; visibility:hidden; transition:opacity .2s, transform .2s, visibility .2s; }
+  .card { position:fixed; left:50%; top:0; transform:translate(-50%,-14px); width:calc(100% - 20px); max-width:410px; z-index:10; background:linear-gradient(#17294a,#0d1830); border:1px solid var(--gold); border-radius:16px; padding:10px 14px 12px; box-shadow:0 6px 24px rgba(0,0,0,.6); opacity:0; visibility:hidden; transition:opacity .2s, transform .2s, visibility .2s; }
   .card.open { transform:translate(-50%,0); opacity:1; visibility:visible; }
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
-  .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:20px; color:var(--gold-hi); padding-right:40px; }
-  .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
-  .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
-  .open-map { display:block; margin-top:12px; text-align:center; text-decoration:none; font:700 16px 'Lato',sans-serif; color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-radius:12px; padding:12px; }
+  .card h2 { margin:2px 0; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:18px; color:var(--gold-hi); padding-right:40px; }
+  .card p { margin:3px 0 0; font-family:'Lato',sans-serif; font-size:14px; line-height:1.4; }
+  .x { position:absolute; right:10px; top:10px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
+  .open-map { display:block; margin-top:8px; text-align:center; text-decoration:none; font:700 15px 'Lato',sans-serif; color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-radius:11px; padding:9px; }
   .open-map[hidden] { display:none; }
 </style>
 </head>
 <body>
 <div class="phone">
   <header>
-    <div class="top">
-      <a class="back" href="decks.html" aria-label="Back to the stacked decks"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-      <h1>The Ship in 3D</h1>
-    </div>
+      <a class="back" href="./" aria-label="Back to the home screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>
+      <span class="t1">THE RMS</span>
+      <span class="t2">QUEEN MARY</span>
+      <span class="t3">VOYAGE THROUGH TIME</span>
+    </h1>
     <p class="hint">Drag sideways to turn &middot; pinch to zoom &middot; tap a deck</p>
   </header>
 
@@ -139,20 +144,21 @@
   var START = { yaw: 0.55, pitch: 0.24, zoom: 1 };
   var yaw = START.yaw, pitch = START.pitch, zoom = 1;
   var apart = 0, apartGoal = 0, sel = null, touched = false, turnTo = null, clock = 0, gapMax = 80;
-  var W = 0, Hpx = 0, lift = 0, liftGoal = 0, faces = [];
+  var W = 0, Hpx = 0, head = 0, faces = [];           // head: room kept at the top of the picture for the deck card
 
   function size() {
     var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
-    W = r.width; Hpx = r.height; cv.width = W * k; cv.height = Hpx * k; g.setTransform(k, 0, 0, k, 0, 0); draw();
+    W = r.width; Hpx = r.height; cv.width = W * k; cv.height = Hpx * k; g.setTransform(k, 0, 0, k, 0, 0); head = cardRoom(); draw();
   }
 
   var cy_, sy_, cp_, sp_, S, CX, CY;
   function setCamera() {
     cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
     var margin = 78 * apart;                       // room on the left for deck names
-    var together = Math.min(W / 940, Hpx / 420), pulled = (W - 78) / 1060;
-    gapMax = Math.max(40, Math.min(150, ((Hpx - 2 * lift) * 0.8 / (pulled * 1.02) - 240) / 7));   // spread to fill a tall screen
-    S = (together + (pulled - together) * apart) * 1.02 * zoom; CX = margin + (W - margin) / 2; CY = Hpx * 0.52 - lift;
+    var room = Hpx - head;                         // the ship lives below the card, open or not, so it never jumps
+    var together = Math.min(W / 940, room / 300), pulled = Math.min((W - 78) / 1060, room * 0.92 / 530);
+    gapMax = Math.max(40, Math.min(150, (room * 0.8 / (pulled * 1.02) - 240) / 7));   // spread to fill a tall screen
+    S = (together + (pulled - together) * apart) * 1.02 * zoom; CX = margin + (W - margin) / 2; CY = head + room * 0.52;
   }
   function P(x, y, z) {
     var xr = x * cy_ - z * sy_, zr = x * sy_ + z * cy_;
@@ -347,6 +353,8 @@
 
   function drawNames() {
     if (apart < 0.5) { return; }
+    var rows = LAYERS.map(function (L, i) { return P(0, (LEVEL[i] + LEVEL[i + 1]) / 2 + off(i), 0)[1]; });
+    if (Math.abs(rows[0] - rows[rows.length - 1]) / (rows.length - 1) < 12) { return; }   // very short screen: no room for names
     g.globalAlpha = (apart - 0.5) * 2; g.font = '700 12px Lato, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     LAYERS.forEach(function (L, i) {
       var y = P(0, (LEVEL[i] + LEVEL[i + 1]) / 2 + off(i), 0)[1], on = sel === L.d;
@@ -378,7 +386,6 @@
   function tick() {
     var moving = false;
     apart += (apartGoal - apart) * 0.14; if (Math.abs(apartGoal - apart) > 0.004) { moving = true; } else { apart = apartGoal; }
-    lift += (liftGoal - lift) * 0.18; if (Math.abs(liftGoal - lift) > 0.4) { moving = true; } else { lift = liftGoal; }
     if (!touched && !reduced) { clock += 0.008; yaw = START.yaw + Math.sin(clock) * 0.3; moving = true; }   // gentle sway until someone touches it
     if (turnTo) {
       yaw += (turnTo.yaw - yaw) * 0.14; pitch += (turnTo.pitch - pitch) * 0.14;
@@ -395,22 +402,27 @@
     b.onclick = function () { pick(i); }; list.appendChild(b); return b;
   });
   function mark() { buttons.forEach(function (b, i) { b.setAttribute('aria-pressed', sel === i ? 'true' : 'false'); }); }
-  function pick(i) {
-    var d = DECKS[i]; sel = i; touched = true; mark();
+  function fill(i) {
+    var d = DECKS[i];
     document.getElementById('cCat').textContent = d.level || (i === 0 ? 'Top deck' : 'Deck ' + (i + 1) + ' from the top');
     document.getElementById('cName').textContent = d.name;
     document.getElementById('cText').textContent = d.text + (d.map ? '' : ' Tappable map for this deck: not built yet.');
     link.hidden = !d.map; if (d.map) { link.href = d.map; }
+  }
+  function cardRoom() {                               // how far the tallest card reaches down into the picture
+    var tallest = 0;
+    DECKS.forEach(function (d, i) { fill(i); tallest = Math.max(tallest, card.offsetHeight); });
+    if (sel !== null) { fill(sel); }
+    var below = document.querySelector('header').getBoundingClientRect().bottom + 6;
+    card.style.top = below + 'px';                    // the card opens just under the header and hint
+    return Math.max(0, below + tallest + 4 - cv.getBoundingClientRect().top);
+  }
+  function pick(i) {
+    sel = i; touched = true; mark(); fill(i);
     card.classList.add('open');
-    place();
     animate();
   }
-  function place() {                                  // sit the card just above the buttons, and move the ship up out of its way
-    var top = document.querySelector('.controls').getBoundingClientRect().top;
-    card.style.bottom = (window.innerHeight - top + 4) + 'px';
-    liftGoal = Math.max(0, (cv.getBoundingClientRect().bottom - card.getBoundingClientRect().top + 8) / 2);
-  }
-  function closeCard() { card.classList.remove('open'); sel = null; liftGoal = 0; mark(); animate(); }
+  function closeCard() { card.classList.remove('open'); sel = null; mark(); animate(); }
   document.getElementById('close').onclick = closeCard;
 
   var apartBtn = document.getElementById('apart');
@@ -463,10 +475,8 @@
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
 
-  if (/[?&]from=home/.test(location.search)) {          // opened from the home screen: back arrow returns there
-    var back = document.querySelector('.back'); back.href = './'; back.setAttribute('aria-label', 'Back to the home screen');
-  }
-  window.addEventListener('resize', function () { size(); if (card.classList.contains('open')) { place(); animate(); } });
+  window.addEventListener('resize', size);
+  if (document.fonts) { document.fonts.ready.then(size); }   // card heights change once the fonts arrive
   size(); animate();
 })();
 </script>

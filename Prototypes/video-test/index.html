@@ -277,8 +277,7 @@
     b.addEventListener('pointerleave', function () { off(b); });
     b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { on(b); off(b); } });
   });
-  // Test: the first button opens the deck stack (after its glow has shown)
-  document.querySelector('.btn').addEventListener('click', function () { setTimeout(function () { location.href = 'decks.html'; }, 350); });
+  // "Begin Your Voyage" opens nothing for now: the Explore the Decks page (decks.html) is disconnected, not deleted.
   // "Interactive Guide" opens the 3D ship; "from=home" makes its back arrow return here
   document.getElementById('guide').addEventListener('click', function () { setTimeout(function () { location.href = 'ship3d.html?from=home'; }, 350); });
 })();
