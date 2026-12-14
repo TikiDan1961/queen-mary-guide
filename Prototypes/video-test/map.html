@@ -19,7 +19,8 @@
   .chip { display:flex; align-items:center; gap:6px; font:600 13px 'Josefin Sans',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:999px; padding:6px 10px 4px; cursor:pointer; }
   .chip i { width:10px; height:10px; border-radius:50%; margin-bottom:2px; }
   .chip[aria-pressed="true"] { border-color:var(--gold-hi); box-shadow:0 0 10px rgba(244,207,110,.55); }
-  .mapwrap { padding:8px 0 0; }
+  .mapwrap { padding:8px 0 calc(12px + env(safe-area-inset-bottom)); }
+  .phone.cardup { padding-bottom:70vh; }
   svg.map { display:block; width:100%; height:auto; }
   .room { fill:#17294a; stroke:#8d7443; stroke-width:.7; }
   .room.food { fill:#3b2030; }
@@ -50,7 +51,6 @@
   .here text { fill:#04101f; font:700 6.6px 'Lato',sans-serif; letter-spacing:.3px; text-anchor:middle; dominant-baseline:central; }
   @keyframes ping { 0% { transform:scale(.8); opacity:1; } 70%,100% { transform:scale(1.5); opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .here .ring { animation:none; } }
-  .note { font-size:12px; line-height:1.5; color:#a9a38f; padding:10px 20px 190px; text-align:center; }
   .card { position:fixed; max-height:78vh; overflow-y:auto; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
   .card.open { transform:translate(-50%,0); }
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
@@ -73,9 +73,8 @@
     <div class="chips" id="chips"></div>
   </header>
 
-  <div class="mapwrap"><svg class="map" id="map" viewBox="0 20 200 1330" role="group" aria-label="Map of the Promenade Deck, bow at the top"></svg></div>
+  <div class="mapwrap"><svg class="map" id="map" viewBox="0 20 200 1316" role="group" aria-label="Map of the Promenade Deck, bow at the top"></svg></div>
 
-  <p class="note">Test map. Our own simplified drawing, based on the ship's 2026 guide map; positions are approximate. Bow at the top. Tap a gold-edged room for a photo.<span id="hereNote"> The &ldquo;You are here&rdquo; spot is a test: the guide does not know where you are.</span></p>
 </div>
 
 <div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
@@ -346,7 +345,7 @@
   // With no number, the test spot is in the Queen's Salon.
   (function () {
     var at = P.filter(function (d) { return String(d[0]) === wantPin; })[0];
-    if (D && !at) { document.getElementById('hereNote').textContent = ''; return; }   // the test spot is only on the Promenade
+    if (D && !at) { return; }                  // the test spot is only on the Promenade
     var p = at ? T(at[3], at[4]) : T(702, 241);
     var g = el('g', { 'class': 'here', role: 'img', 'aria-label': 'You are here (test)' + (at ? ', at ' + at[2] : '') });
     el('circle', { cx: p[0], cy: p[1], r: 12, 'class': 'ring' }, g);
@@ -374,6 +373,7 @@
     var ph = info.photo;
     if (!ph) { add('div', box, 'Photo to come').className = 'none'; return; }
     var img = add('img', box); img.alt = info.name; img.src = ph.src;
+    img.onload = function () { var spot = chosen || (current && current.g); if (spot && img.isConnected) { bring(spot); } };
     img.onerror = function () { var d = document.createElement('div'); d.className = 'none'; d.textContent = 'Photo could not load'; box.replaceChild(d, img); };
     add('figcaption', box, (ph.what ? ph.what + ' ' : '') + 'Photo: The Queen Mary.');
   }
@@ -386,7 +386,7 @@
     document.getElementById('cMore').textContent = '';
     document.getElementById('nav').hidden = true;
     showPhoto(info);
-    card.classList.add('open');
+    raise(true);
     bring(shape);
   }
   function bring(shape) {   // put the spot in the middle of the clear part of the screen
@@ -406,10 +406,11 @@
     document.getElementById('nav').hidden = false;
     var here = Object.keys(PLACES).filter(function (k) { return PLACES[k].pin === d[0]; })[0];
     showPhoto(here ? PLACES[here] : null);
-    card.classList.add('open');
+    raise(true);
     bring(pin.g);
   }
-  function closeCard() { card.classList.remove('open'); unpick(); }
+  function raise(up) { card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
+  function closeCard() { raise(false); unpick(); }
   function step(n) {
     var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; });
     var i = list.indexOf(current);
