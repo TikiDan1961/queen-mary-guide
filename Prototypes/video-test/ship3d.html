@@ -21,19 +21,17 @@
   .banner span { display:block; border-top:1px solid rgba(217,178,95,.45); border-bottom:1px solid rgba(217,178,95,.45); padding:3px 0; }
   .hint { text-align:center; font-size:13px; color:var(--gold); margin:6px 0 0; }
   canvas { flex:1; min-height:0; width:100%; display:block; touch-action:none; cursor:grab; }
-  .controls { display:flex; gap:8px; justify-content:center; padding:0 12px 8px; }
+  .controls { display:flex; gap:8px; justify-content:center; padding:10px 12px 18px; }
   .controls button, .controls a { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:#101f38; border:1px solid #9a7a42; border-radius:999px; padding:9px 14px 7px; cursor:pointer; text-decoration:none; }
   .controls button[aria-pressed="true"] { border-color:var(--gold-hi); box-shadow:0 0 10px rgba(244,207,110,.55); }
-  .decks { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:0 10px 8px; }
+  .decks { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:0 10px 18px; }
   .decks button { font:700 12.5px 'Lato',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:9px; padding:8px 2px; cursor:pointer; }
   .decks button[aria-pressed="true"] { color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-color:#f4d98d; }
-  .note { font-size:11px; line-height:1.4; color:#a9a38f; padding:0 18px calc(8px + env(safe-area-inset-bottom)); margin:0; text-align:center; }
-  .card { position:fixed; left:50%; top:0; transform:translate(-50%,-14px); width:calc(100% - 20px); max-width:410px; z-index:10; background:linear-gradient(#17294a,#0d1830); border:1px solid var(--gold); border-radius:16px; padding:10px 14px 12px; box-shadow:0 6px 24px rgba(0,0,0,.6); opacity:0; visibility:hidden; transition:opacity .2s, transform .2s, visibility .2s; }
-  .card.open { transform:translate(-50%,0); opacity:1; visibility:visible; }
+  .note { font-size:11px; line-height:1.4; color:#a9a38f; padding:0 18px calc(18px + env(safe-area-inset-bottom)); margin:0; text-align:center; }
+  .card { position:fixed; left:50%; top:0; transform:translateX(-50%); width:calc(100% - 20px); max-width:410px; z-index:10; background:linear-gradient(#17294a,#0d1830); border:1px solid var(--gold); border-radius:16px; padding:10px 14px 12px; box-shadow:0 6px 24px rgba(0,0,0,.6); }
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
-  .card h2 { margin:2px 0; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:18px; color:var(--gold-hi); padding-right:40px; }
+  .card h2 { margin:2px 0; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:18px; color:var(--gold-hi); }
   .card p { margin:3px 0 0; font-family:'Lato',sans-serif; font-size:14px; line-height:1.4; }
-  .x { position:absolute; right:10px; top:10px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
   .open-map { display:block; margin-top:8px; text-align:center; text-decoration:none; font:700 15px 'Lato',sans-serif; color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border-radius:11px; padding:9px; }
   .open-map[hidden] { display:none; }
 </style>
@@ -60,8 +58,7 @@
   <p class="note">Test model: drawn from a side drawing, not exact. Lower decks are simplified. Deck contents from the ship's 2026 guide map. Not an official Queen Mary publication.</p>
 </div>
 
-<div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
-  <button class="x" id="close" aria-label="Close">&times;</button>
+<div class="card" id="card" role="region" aria-live="polite" aria-labelledby="cName">
   <div class="cat" id="cCat"></div>
   <h2 id="cName"></h2>
   <p id="cText"></p>
@@ -415,16 +412,14 @@
     DECKS.forEach(function (d, i) { fill(i); tallest = Math.max(tallest, card.offsetHeight); });
     if (sel !== null) { fill(sel); }
     var below = document.querySelector('header').getBoundingClientRect().bottom + 6;
-    card.style.top = below + 'px';                    // the card opens just under the header and hint
+    card.style.top = below + 'px';                    // the card sits just under the header and hint
     return Math.max(0, below + tallest + 4 - cv.getBoundingClientRect().top);
   }
+  function show(i) { sel = i; mark(); fill(i); }
   function pick(i) {
-    sel = i; touched = true; mark(); fill(i);
-    card.classList.add('open');
+    touched = true; show(i);
     animate();
   }
-  function closeCard() { card.classList.remove('open'); sel = null; mark(); animate(); }
-  document.getElementById('close').onclick = closeCard;
 
   var apartBtn = document.getElementById('apart');
   apartBtn.onclick = function () {
@@ -433,7 +428,7 @@
     apartBtn.textContent = apartGoal ? 'Put ship together' : 'Pull decks apart';
     animate();
   };
-  document.getElementById('reset').onclick = function () { touched = true; turnTo = { yaw: START.yaw, pitch: START.pitch }; zoom = 1; closeCard(); };
+  document.getElementById('reset').onclick = function () { touched = true; turnTo = { yaw: START.yaw, pitch: START.pitch }; zoom = 1; show(0); animate(); };
 
   // ---------- turn, zoom, tap ----------
   function inside(pt, pts) {
@@ -459,7 +454,7 @@
       if (start) { start.moved += Math.abs(dx) + Math.abs(dy); }
       yaw += dx * 0.009;                                   // turn only: dragging never tilts the ship
     } else if (count() === 2) {
-      var now = spread(); if (pinch) { zoom = Math.max(0.7, Math.min(4, zoom * now / pinch)); } pinch = now;
+      var now = spread(); if (pinch) { zoom = Math.max(1, Math.min(4, zoom * now / pinch)); } pinch = now;
     }
     animate();
   });
@@ -469,15 +464,15 @@
     if (e.type === 'pointerup' && count() === 0 && start && start.moved < 10) {
       var r = cv.getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top], i;
       for (i = faces.length - 1; i >= 0; i--) { if (inside(pt, faces[i].pts)) { pick(faces[i].d); return; } }
-      if (sel !== null) { closeCard(); }
     }
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(0.7, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); touched = true; zoom = Math.max(1, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); animate(); }, { passive: false });
 
   window.addEventListener('resize', size);
   if (document.fonts) { document.fonts.ready.then(size); }   // card heights change once the fonts arrive
+  show(0);                                              // open on the Sports Deck
   size(); animate();
 })();
 </script>
