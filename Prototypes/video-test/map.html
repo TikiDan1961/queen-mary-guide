@@ -28,6 +28,14 @@
   .lbl.deck { fill:var(--gold); font-size:7px; letter-spacing:1px; }
   .mini { fill:#0a1330; stroke:#d9b25f; stroke-width:.6; }
   .minit { fill:#e9dfc4; font:700 6px 'Lato',sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .place { cursor:pointer; stroke:#d9b25f; stroke-width:1.1; -webkit-tap-highlight-color:transparent; }
+  .place.hall { fill:rgba(217,178,95,.1); }
+  .place.sel { stroke:#ffe9a8; stroke-width:2.6; }
+  .photo { margin:8px 0 0; }
+  .photo img { display:block; width:100%; height:auto; max-height:36vh; object-fit:contain; background:#0a1330; border-radius:10px; }
+  .photo .none { border:1px dashed #9a7a42; border-radius:10px; padding:22px 12px; text-align:center; font:14px 'Lato',sans-serif; color:#b9b29c; }
+  .photo figcaption { margin-top:5px; font:12px/1.4 'Lato',sans-serif; color:#b9b29c; }
+  .photo a { color:var(--gold); }
   .pin { cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .pin .dot { stroke:#fff3cf; stroke-width:.9; }
   .pin text { fill:#fff; font:700 7.6px 'Lato',sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
@@ -43,13 +51,14 @@
   @keyframes ping { 0% { transform:scale(.8); opacity:1; } 70%,100% { transform:scale(1.5); opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .here .ring { animation:none; } }
   .note { font-size:12px; line-height:1.5; color:#a9a38f; padding:10px 20px 190px; text-align:center; }
-  .card { position:fixed; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
+  .card { position:fixed; max-height:78vh; overflow-y:auto; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
   .card.open { transform:translate(-50%,0); }
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
   .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:19px; color:var(--gold-hi); padding-right:36px; }
   .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
   .card p.small { font-size:13px; color:#b9b29c; }
   .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
+  .nav[hidden] { display:none; }
   .nav { display:flex; justify-content:space-between; margin-top:12px; }
   .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; }
 </style>
@@ -66,7 +75,7 @@
 
   <div class="mapwrap"><svg class="map" id="map" viewBox="0 20 200 1330" role="group" aria-label="Map of the Promenade Deck, bow at the top"></svg></div>
 
-  <p class="note">Test map. Our own simplified drawing, based on the ship's 2026 guide map; positions are approximate. Bow at the top. The &ldquo;You are here&rdquo; spot is a test: the guide does not know where you are. Not an official Queen Mary publication.</p>
+  <p class="note">Test map. Our own simplified drawing, based on the ship's 2026 guide map; positions are approximate. Bow at the top. Tap a gold-edged room for a photo. The &ldquo;You are here&rdquo; spot is a test: the guide does not know where you are. Not an official Queen Mary publication.</p>
 </div>
 
 <div class="card" id="card" role="dialog" aria-live="polite" aria-labelledby="cName">
@@ -74,8 +83,9 @@
   <div class="cat" id="cCat"></div>
   <h2 id="cName"></h2>
   <p id="cText"></p>
+  <figure class="photo" id="cPhoto" hidden></figure>
   <p class="small" id="cMore"></p>
-  <div class="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
+  <div class="nav" id="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
 </div>
 
 <script>
@@ -149,6 +159,22 @@
     [993,197,1053,283,['WEDDING','CHAPEL'],'event'],
     [755,265,800,283,[],'']
   ];
+  // Named places that can be tapped, keyed by the words on the map. To use our own picture later, change "src".
+  // Test photos are openly licensed ones from Wikimedia Commons. "no photo" places show "Photo to come".
+  var COMMONS = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/', WIKI = 'https://commons.wikimedia.org/wiki/File:';
+  function old(file, path) { return { src: COMMONS + path + '/' + file + '/960px-' + file, page: WIKI + file, by: 'Cunard White Star Line', lic: 'Public domain' }; }
+  var PLACES = {
+    'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: { src: COMMONS + 'b/b3/RMS_Queen_Mary_Observation_Lounge.jpg/960px-RMS_Queen_Mary_Observation_Lounge.jpg',
+      page: WIKI + 'RMS_Queen_Mary_Observation_Lounge.jpg', by: 'Colin Rose', lic: 'CC BY 2.0', licUrl: 'https://creativecommons.org/licenses/by/2.0/', what: 'The bar, photographed in 2006.' } },
+    'MAIN HALL': { name: 'Main Hall', photo: old('Qm-shopping-centre-prewar.jpg', 'c/cf'), what: 'The first-class shopping centre in 1936.' },
+    "QUEEN'S SALON": { name: "Queen's Salon", photo: old('Qm-main-lounge-prewar.jpg', 'd/df'), what: 'This room in 1936, as the First Class Main Lounge.' },
+    "KING'S VIEW ROOM": { name: "King's View", photo: old('Qm-smoking-room-prewar.jpg', '7/71'), what: 'The First Class Smoking Room in 1936, now the King\u2019s View.' },
+    'PROMENADE CAF\u00c9': { name: 'Promenade Caf\u00e9' }, 'CHELSEA CHOWDER': { name: 'Chelsea Chowder House & Bar' },
+    'VICTORIA ROOM': { name: 'Victoria Room' }, 'GAME ROOM': { name: 'Game Room' }, 'EMBARKATION ROOM': { name: 'Embarkation Room' },
+    'BOARD ROOM': { name: 'Board Room' }, 'REGENT ROOM': { name: 'Regent Room' }, 'ROYAL SALON': { name: 'Royal Salon' },
+    'WEDDING CHAPEL': { name: 'Wedding Chapel' }
+  };
+
   var WC = [[429,204],[413,273],[580,206],[978,205],[1001,264]];
 
   // turn the map so the bow is at the top
@@ -159,6 +185,13 @@
     var e = document.createElementNS(NS, tag), k;
     for (k in attrs) { e.setAttribute(k, attrs[k]); }
     (parent || svg).appendChild(e); return e;
+  }
+  function place(key, shape) {                  // make a room tappable
+    var info = PLACES[key]; if (!info) { return; }
+    shape.classList.add('place');
+    shape.setAttribute('tabindex', 0); shape.setAttribute('role', 'button'); shape.setAttribute('aria-label', info.name);
+    shape.addEventListener('click', function () { openPlace(info, shape); });
+    shape.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlace(info, shape); } });
   }
   function text(x, y, str, cls) { var t = el('text', { x: x, y: y, 'class': cls }); t.textContent = str; return t; }
   function pt(x, y) { var p = T(x, y); return p[0] + ' ' + p[1]; }
@@ -171,7 +204,8 @@
 
   ROOMS.forEach(function (r) {
     var a = T(r[0], r[3]);
-    el('rect', { x: a[0], y: a[1], width: r[3] - r[1], height: r[2] - r[0], rx: 2, 'class': 'room ' + r[5] });
+    var shape = el('rect', { x: a[0], y: a[1], width: r[3] - r[1], height: r[2] - r[0], rx: 2, 'class': 'room ' + r[5] });
+    if (r[4].length) { place(r[4].join(' '), shape); }
   });
   ROOMS.forEach(function (r) {   // names go on after all rooms; narrow rooms read sideways
     var a = T(r[0], r[3]), w = r[3] - r[1], h = r[2] - r[0], cx = a[0] + w / 2, cy = a[1] + h / 2;
@@ -185,7 +219,9 @@
     r[4].forEach(function (line, i) { text(cx, cy + (i - (r[4].length - 1) / 2) * 8, line, 'lbl'); });
   });
   // observation bar (curved front)
-  el('path', { d: 'M' + pt(354,196) + 'C' + pt(300,200) + ' ' + pt(300,280) + ' ' + pt(354,284) + 'Z', 'class': 'room food' });
+  place('OBSERVATION BAR', el('path', { d: 'M' + pt(354,196) + 'C' + pt(300,200) + ' ' + pt(300,280) + ' ' + pt(354,284) + 'Z', 'class': 'room food' }));
+  // the Main Hall has no walls on this drawing, so give it an area to tap
+  place('MAIN HALL', el('rect', { x: 345 - 296, y: 514, width: 60, height: 37, rx: 6, 'class': 'room hall' }));
 
   function label(x, y, str, cls) { var p = T(x, y); text(p[0], p[1], str, cls || 'lbl'); }
   label(320,221,'OBSERVATION'); label(330,221,'BAR');
@@ -219,7 +255,7 @@
         p.g.classList.toggle('off', !on);
         if (on && !first) { first = p; }
       });
-      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { bring(first); }
+      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { bring(first.g); }
     };
     chips.appendChild(b);
   }
@@ -259,13 +295,43 @@
   })();
 
   var card = document.getElementById('card'), current = null;
-  function bring(pin) {   // put the pin in the middle of the clear part of the screen
-    var r = pin.g.getBoundingClientRect(), head = document.querySelector('header').offsetHeight;
-    var clear = head + (window.innerHeight - head - 210) / 2;
+  var chosen = null;                             // the room that is open
+  function unpick() {
+    if (current) { current.g.classList.remove('sel'); current = null; }
+    if (chosen) { chosen.classList.remove('sel'); chosen = null; }
+  }
+  function showPhoto(info) {                     // info = a PLACES entry, or null for no picture area
+    var box = document.getElementById('cPhoto'); box.textContent = ''; box.hidden = !info;
+    if (!info) { return; }
+    function add(tag, parent, words) { var e = document.createElement(tag); if (words) { e.textContent = words; } parent.appendChild(e); return e; }
+    var ph = info.photo;
+    if (!ph) { add('div', box, 'Photo to come').className = 'none'; return; }
+    var img = add('img', box); img.alt = info.name; img.src = ph.src;
+    img.onerror = function () { var d = document.createElement('div'); d.className = 'none'; d.textContent = 'Photo could not load'; box.replaceChild(d, img); };
+    var cap = add('figcaption', box, (ph.what || info.what || '') + ' Photo: ' + ph.by + ', ');
+    var lic = add(ph.licUrl ? 'a' : 'span', cap, ph.lic); if (ph.licUrl) { lic.href = ph.licUrl; lic.target = '_blank'; lic.rel = 'noopener'; }
+    cap.appendChild(document.createTextNode(', via '));
+    var src = add('a', cap, 'Wikimedia Commons'); src.href = ph.page; src.target = '_blank'; src.rel = 'noopener';
+  }
+  function openPlace(info, shape) {
+    unpick(); chosen = shape; shape.classList.add('sel');
+    var d = info.pin && P.filter(function (x) { return x[0] === info.pin; })[0];
+    document.getElementById('cCat').textContent = 'Promenade Deck';
+    document.getElementById('cName').textContent = info.name;
+    document.getElementById('cText').textContent = d ? d[5] || '' : '';
+    document.getElementById('cMore').textContent = '';
+    document.getElementById('nav').hidden = true;
+    showPhoto(info);
+    card.classList.add('open');
+    bring(shape);
+  }
+  function bring(shape) {   // put the spot in the middle of the clear part of the screen
+    var r = shape.getBoundingClientRect(), head = document.querySelector('header').offsetHeight;
+    var clear = head + (window.innerHeight - head - card.offsetHeight) / 2;
     window.scrollBy({ top: r.top + r.height / 2 - clear, behavior: 'smooth' });
   }
   function openCard(pin) {
-    if (current) { current.g.classList.remove('sel'); }
+    unpick();
     current = pin; pin.g.classList.add('sel'); pin.g.parentNode.appendChild(pin.g);
     var d = pin.d;
     document.getElementById('cCat').textContent = CATS[d[1]].name + '  ·  No. ' + d[0];
@@ -273,10 +339,13 @@
     document.getElementById('cText').textContent = d[5] || '';
     document.getElementById('cMore').textContent = d[1] === 'exp' ? "Scan the numbered placard's QR code there for the ship's audio guide."
       : d[1] === 'photo' ? "Part of the ship's Historic Photo Walk." : '';
+    document.getElementById('nav').hidden = false;
+    var here = Object.keys(PLACES).filter(function (k) { return PLACES[k].pin === d[0]; })[0];
+    showPhoto(here ? PLACES[here] : null);
     card.classList.add('open');
-    bring(pin);
+    bring(pin.g);
   }
-  function closeCard() { card.classList.remove('open'); if (current) { current.g.classList.remove('sel'); current = null; } }
+  function closeCard() { card.classList.remove('open'); unpick(); }
   function step(n) {
     var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; });
     var i = list.indexOf(current);
