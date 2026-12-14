@@ -35,7 +35,6 @@
   .photo img { display:block; width:100%; height:auto; max-height:36vh; object-fit:contain; background:#0a1330; border-radius:10px; }
   .photo .none { border:1px dashed #9a7a42; border-radius:10px; padding:22px 12px; text-align:center; font:14px 'Lato',sans-serif; color:#b9b29c; }
   .photo figcaption { margin-top:5px; font:12px/1.4 'Lato',sans-serif; color:#b9b29c; }
-  .photo a { color:var(--gold); }
   .pin { cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .pin .dot { stroke:#fff3cf; stroke-width:.9; }
   .pin text { fill:#fff; font:700 7.6px 'Lato',sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
@@ -159,20 +158,30 @@
     [993,197,1053,283,['WEDDING','CHAPEL'],'event'],
     [755,265,800,283,[],'']
   ];
-  // Named places that can be tapped, keyed by the words on the map. To use our own picture later, change "src".
-  // Test photos are openly licensed ones from Wikimedia Commons. "no photo" places show "Photo to come".
-  var COMMONS = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/', WIKI = 'https://commons.wikimedia.org/wiki/File:';
-  function old(file, path) { return { src: COMMONS + path + '/' + file + '/960px-' + file, page: WIKI + file, by: 'Cunard White Star Line', lic: 'Public domain' }; }
+  // Named places that can be tapped, keyed by the words on the map. "pin" = the numbered marker for the same place.
+  // Pictures are from the ship's own website (the guide is made for the Queen Mary). Shown from there for now;
+  // the finished app needs its own copies. Places with no picture show "Photo to come".
+  var SITE = 'https://www.queenmary.com/files/6994/';
+  function pic(id, what, ext) { return { src: SITE + id + '_ImageMediumWidth.' + (ext || 'jpg'), what: what }; }
+  var EVENT = 'Shown set up for an event.';
   var PLACES = {
-    'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: { src: COMMONS + 'b/b3/RMS_Queen_Mary_Observation_Lounge.jpg/960px-RMS_Queen_Mary_Observation_Lounge.jpg',
-      page: WIKI + 'RMS_Queen_Mary_Observation_Lounge.jpg', by: 'Colin Rose', lic: 'CC BY 2.0', licUrl: 'https://creativecommons.org/licenses/by/2.0/', what: 'The bar, photographed in 2006.' } },
-    'MAIN HALL': { name: 'Main Hall', photo: old('Qm-shopping-centre-prewar.jpg', 'c/cf'), what: 'The first-class shopping centre in 1936.' },
-    "QUEEN'S SALON": { name: "Queen's Salon", photo: old('Qm-main-lounge-prewar.jpg', 'd/df'), what: 'This room in 1936, as the First Class Main Lounge.' },
-    "KING'S VIEW ROOM": { name: "King's View", photo: old('Qm-smoking-room-prewar.jpg', '7/71'), what: 'The First Class Smoking Room in 1936, now the King\u2019s View.' },
-    'PROMENADE CAF\u00c9': { name: 'Promenade Caf\u00e9' }, 'CHELSEA CHOWDER': { name: 'Chelsea Chowder House & Bar' },
-    'VICTORIA ROOM': { name: 'Victoria Room' }, 'GAME ROOM': { name: 'Game Room' }, 'EMBARKATION ROOM': { name: 'Embarkation Room' },
-    'BOARD ROOM': { name: 'Board Room' }, 'REGENT ROOM': { name: 'Regent Room' }, 'ROYAL SALON': { name: 'Royal Salon' },
-    'WEDDING CHAPEL': { name: 'Wedding Chapel' }
+    'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: pic('24603972') },
+    'MAIN HALL': { name: 'Main Hall', photo: pic('26497046') },
+    "QUEEN'S SALON": { name: "Queen's Salon", photo: pic('24669701', EVENT) },
+    "KING'S VIEW ROOM": { name: "King's View", photo: pic('24669737', EVENT) },
+    'ROYAL SALON': { name: 'Royal Salon', photo: pic('24669757', EVENT) },
+    'VICTORIA ROOM': { name: 'Victoria Room', photo: pic('24670116', EVENT) },
+    'BOARD ROOM': { name: 'Board Room', photo: pic('24670158', EVENT) },
+    'REGENT ROOM': { name: 'Regent Room', photo: pic('24670178', '', 'png') },
+    'PROMENADE CAF\u00c9': { name: 'Promenade Caf\u00e9', pin: 61, photo: pic('24505364') },
+    'CHELSEA CHOWDER': { name: 'Chelsea Chowder House & Bar', pin: 60, photo: pic('24559666') },
+    'GAME ROOM': { name: 'Game Room' }, 'EMBARKATION ROOM': { name: 'Embarkation Room' }, 'WEDDING CHAPEL': { name: 'Wedding Chapel' },
+    // places that only have a numbered marker
+    jubilee: { name: 'Jubilee', pin: 62, photo: pic('28976151') },
+    midship: { name: 'Midship Marketplace', pin: 64, photo: pic('24559685') },
+    portside: { name: 'Portside Marketplace', pin: 65, photo: pic('24601778') },
+    piccadilly: { name: 'Piccadilly Delights', pin: 66, photo: pic('24601826') },
+    bookstore: { name: 'J.T. Jones Bookstore', pin: 67, photo: pic('24601850') }
   };
 
   var WC = [[429,204],[413,273],[580,206],[978,205],[1001,264]];
@@ -308,10 +317,7 @@
     if (!ph) { add('div', box, 'Photo to come').className = 'none'; return; }
     var img = add('img', box); img.alt = info.name; img.src = ph.src;
     img.onerror = function () { var d = document.createElement('div'); d.className = 'none'; d.textContent = 'Photo could not load'; box.replaceChild(d, img); };
-    var cap = add('figcaption', box, (ph.what || info.what || '') + ' Photo: ' + ph.by + ', ');
-    var lic = add(ph.licUrl ? 'a' : 'span', cap, ph.lic); if (ph.licUrl) { lic.href = ph.licUrl; lic.target = '_blank'; lic.rel = 'noopener'; }
-    cap.appendChild(document.createTextNode(', via '));
-    var src = add('a', cap, 'Wikimedia Commons'); src.href = ph.page; src.target = '_blank'; src.rel = 'noopener';
+    add('figcaption', box, (ph.what ? ph.what + ' ' : '') + 'Photo: The Queen Mary.');
   }
   function openPlace(info, shape) {
     unpick(); chosen = shape; shape.classList.add('sel');
