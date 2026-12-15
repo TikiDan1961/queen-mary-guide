@@ -416,6 +416,11 @@
     var p = document.getElementById('cStory'); p.textContent = STORY[n] || ''; p.hidden = !STORY[n];
   }
   function openPlace(info, shape) {
+    if (chosen === shape) {                    // tapping the open room closes it, like its X
+      closeCard();
+      if (window.QMSound && QMSound.roomClose) { QMSound.roomClose(); }
+      return;
+    }
     unpick(); chosen = shape; shape.classList.add('sel');
     document.getElementById('close').setAttribute('data-sound', 'roomClose');   // this window's X closes a room
     if (window.QMSound && QMSound.roomOpen) { QMSound.roomOpen(); }
