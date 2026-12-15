@@ -7,7 +7,7 @@
   try { if (window.parent !== window) { host = window.parent.QMSound || null; } } catch (e) { }
   if (host) {                                    // this screen is inside the home page: hand everything to it
     window.QMSound = {
-      get: host.get, bell: host.bell,
+      get: host.get, bell: host.bell, menu: host.menu,
       leave: function (url, wait) { setTimeout(function () { window.parent.QMShell.go(url); }, wait); }
     };
     window.addEventListener('click', function () { host.tap(); });
@@ -19,7 +19,7 @@
   var screenName = location.pathname.split('/').pop().replace(/\.html$/, '');
 
   // ---------- switches ----------
-  // 'sounds' = ship sounds and deck map bell, 'ambiance' = ambiance and distant bells on the 3D ship and maps (both on).
+  // 'sounds' = button taps, ship sounds and deck map bell, 'ambiance' = ambiance and distant bells on the 3D ship and maps (both on).
   // 'ship' = the guest tapped the ship's sound on (off until they do).
   var START = { sounds: true, ambiance: true, ship: false };
   function get(name) {
@@ -34,7 +34,7 @@
   }
 
   // ---------- files ----------
-  var RING = 'bell-ship-1.m4a', FAR = 'ship-bell-2.m4a', AMB = 'ambiance.m4a';
+  var TAP = 'menu.wav', RING = 'bell-ship-1.m4a', FAR = 'ship-bell-2.m4a', AMB = 'ambiance.m4a';
   var bytes = {}, decoded = {};
   function fetchBytes(file) {
     if (!bytes[file]) {
@@ -50,7 +50,7 @@
     }
     return decoded[file];
   }
-  [RING, FAR, AMB].forEach(function (f) { fetchBytes(f).catch(function () { }); });
+  [TAP, RING, FAR, AMB].forEach(function (f) { fetchBytes(f).catch(function () { }); });
 
   // ---------- output ----------
   var amb = null;                                // volume of the ambiance and the distant bells together
@@ -59,7 +59,7 @@
     if (!ctx) {
       ctx = new AC(); out = ctx.createGain(); out.connect(ctx.destination);
       amb = ctx.createGain(); amb.gain.value = 0; amb.connect(out);
-      [RING, FAR, AMB].forEach(function (f) { sound(f).catch(function () { }); });
+      [TAP, RING, FAR, AMB].forEach(function (f) { sound(f).catch(function () { }); });
     }
     if (ctx.state !== 'running') { ctx.resume(); }
     return ctx;
@@ -74,6 +74,13 @@
     var g = ctx.createGain(); g.gain.value = level; g.connect(into);
     var s = ctx.createBufferSource(); s.buffer = buffer; s.connect(g); s.start(0);
     return { gain: g, source: s };
+  }
+
+  // ---------- button taps ----------
+  var CLICK = 0.5;
+  function menu() {
+    if (!get('sounds') || !open()) { return; }
+    sound(TAP).then(function (buffer) { play(buffer, CLICK, out); }).catch(function () { });
   }
 
   // ---------- "Open the deck map" bell ----------
@@ -150,6 +157,6 @@
     else if (get('sounds') || get('ambiance')) { ctx.resume(); ambiance(); }
   });
 
-  window.QMSound = { get: get, set: set, open: open, output: function () { return out; }, bell: bell, tap: tap,
+  window.QMSound = { get: get, set: set, open: open, output: function () { return out; }, menu: menu, bell: bell, tap: tap,
     screen: screen, ambiance: ambiance, leave: leave, leaving: function () { return leaving; } };
 })();

@@ -1,4 +1,4 @@
-// Tap glow for every button (styles in buttons.css), and the bell for the button marked data-bell.
+// Tap glow and tap sound for every button (styles in buttons.css); the button marked data-bell rings the bell instead.
 (function () {
   var SEL = 'button, a.back, a.open-map';
   function find(e) { return e.target.closest ? e.target.closest(SEL) : null; }
@@ -10,7 +10,8 @@
     var b = find(e); if (!b) { return; }
     light(b); fade(b);                                   // also covers the keyboard
     var sound = window.QMSound;                          // without it, links still work on their own
-    if (sound && b.hasAttribute('data-bell')) { sound.bell(); }   // only "Open the deck map" rings
+    if (sound && b.hasAttribute('data-bell')) { sound.bell(); }   // only the "Open the ... Map" button rings
+    else if (sound && sound.menu) { sound.menu(); }
     // a link waits a moment before leaving, so its glow is seen
     if (sound && b.tagName === 'A' && e.button === 0 && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault(); sound.leave(b.href, 250);

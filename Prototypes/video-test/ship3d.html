@@ -63,7 +63,7 @@
   <div class="cat" id="cCat"></div>
   <h2 id="cName"></h2>
   <p id="cText"></p>
-  <a class="open-map" id="cMap" data-bell href="map.html">Open the deck map</a>
+  <a class="open-map" id="cMap" data-bell href="map.html">Open the Sports Deck Map</a>
 </div>
 
 <script src="sound.js"></script>
@@ -408,7 +408,7 @@
     document.getElementById('cCat').textContent = d.level || (i === 0 ? 'Top deck' : 'Deck ' + (i + 1) + ' from the top');
     document.getElementById('cName').textContent = d.name;
     document.getElementById('cText').textContent = d.text + (d.map ? '' : ' Tappable map for this deck: not built yet.');
-    link.hidden = !d.map; if (d.map) { link.href = d.map; }
+    link.hidden = !d.map; if (d.map) { link.href = d.map; link.textContent = 'Open the ' + d.name + ' Map'; }
   }
   function cardRoom() {                               // how far the tallest card reaches down into the picture
     var tallest = 0;
