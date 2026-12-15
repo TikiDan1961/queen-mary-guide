@@ -329,9 +329,12 @@
     b.onclick = function () {
       closeCard();
       var first = show(key);
-      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { middle(first.g, 'smooth'); }
+      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { mark(first); middle(first.g, 'smooth'); }
     };
     chips.appendChild(b);
+  }
+  function mark(pin) {   // ring a marker as the chosen one and draw it over its neighbours
+    current = pin; pin.g.classList.add('sel'); pin.g.parentNode.appendChild(pin.g);
   }
   function show(key) {   // light that chip, show its markers, and return the one to go to
     filter = key;
@@ -430,7 +433,7 @@
   }
   function openCard(pin) {
     unpick();
-    current = pin; pin.g.classList.add('sel'); pin.g.parentNode.appendChild(pin.g);
+    mark(pin);
     var d = pin.d;
     document.getElementById('cCat').textContent = CATS[d[1]].name + '  ·  No. ' + d[0];
     document.getElementById('cName').textContent = d[2];

@@ -57,6 +57,14 @@
     box-shadow:inset 0 1px 0 rgba(255,236,190,.35), inset 0 0 14px rgba(244,207,110,.22), 0 0 14px rgba(244,207,110,.6), 0 0 2px rgba(244,207,110,.9); }
   .btn.glow .ico { color:#f0b84f; }
 
+  /* the top of the home screen stays put; only the menu buttons scroll (a very short screen scrolls as a whole) */
+  main.phone { display:flex; flex-direction:column; height:100vh; height:100dvh; min-height:540px; padding-bottom:0; }
+  main.phone > .title, main.phone > .stage, main.phone > .sub { flex:none; }
+  main.phone > .sub { margin-bottom:6px; }
+  .menu { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; align-content:start;
+    margin:0 -18px; padding:8px 18px calc(28px + env(safe-area-inset-bottom));      /* the room around the buttons is for their glow */
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8px); mask-image:linear-gradient(to bottom,transparent 0,#000 8px); }   /* buttons fade out at the top of the first one */
+  .menu::-webkit-scrollbar { display:none; }
   /* corner buttons and the Options screen */
   .phone { position:relative; }
   .corner { position:absolute; top:12px; width:40px; height:40px; padding:0; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -186,12 +194,13 @@
     }
     return audioReady;
   }
+  var SHIP_LEVEL = 0.4;                // ship sound volume: 40% of the file as recorded
   function setSound(on) {
     soundOn = on; QMSound.set('ship', on);     // remembered for the next visit
     if (on) { QMSound.set('sounds', true); }
     if (on) {
       var p = ensureAudio();
-      if (p) { p.then(function () { if (soundOn) { gain.gain.setTargetAtTime(1, actx.currentTime, 0.05); } }); }
+      if (p) { p.then(function () { if (soundOn) { gain.gain.setTargetAtTime(SHIP_LEVEL, actx.currentTime, 0.05); } }); }
     } else if (gain) { gain.gain.setTargetAtTime(0, actx.currentTime, 0.05); }
     pillUpdate();
   }
