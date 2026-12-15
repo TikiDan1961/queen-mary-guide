@@ -1,6 +1,6 @@
 // Sound for the whole guide.
 // The home page (index.html) opens the other screens inside itself, so one audio output carries on across
-// them: the button bell rings out, and the 3D ship ambiance can start without another tap. A screen opened
+// them: the deck map bell rings out, and the ambiance carries on from the 3D ship to the deck maps. A screen opened
 // on its own (from a sign's QR code, say) does the same job for itself.
 (function () {
   var host = null;
@@ -19,7 +19,7 @@
   var screenName = location.pathname.split('/').pop().replace(/\.html$/, '');
 
   // ---------- switches ----------
-  // 'sounds' = ship sounds and button bell, 'ambiance' = the 3D ship screen's ambiance and distant bells (both on).
+  // 'sounds' = ship sounds and deck map bell, 'ambiance' = ambiance and distant bells on the 3D ship and maps (both on).
   // 'ship' = the guest tapped the ship's sound on (off until they do).
   var START = { sounds: true, ambiance: true, ship: false };
   function get(name) {
@@ -76,7 +76,7 @@
     return { gain: g, source: s };
   }
 
-  // ---------- button bell ----------
+  // ---------- "Open the deck map" bell ----------
   var BELL = 0.5, ringing = null;
   function bell() {
     if (!get('sounds') || !open()) { return; }
@@ -86,12 +86,13 @@
     }).catch(function () { });
   }
 
-  // ---------- 3D ship screen: ambiance ----------
+  // ---------- 3D ship and deck maps: ambiance ----------
   // The file is one seamless loop of LOOP seconds, then its first half second again, so it wraps without a gap.
   var LOOP = 99.624, EDGE = 0.1, FADE_IN = 2, FADE_OUT = 1;
   var looping = null, on = false, timer = null;
   function ambiance() {                          // bring it in line with the screen and the switch
-    var want = screenName === 'ship3d' && get('ambiance') && !document.hidden && !leaving;
+    // moving between the 3D ship and a deck map leaves it playing untouched
+    var want = (screenName === 'ship3d' || screenName === 'map') && get('ambiance') && !document.hidden && !leaving;
     if (!want) {
       if (on) { on = false; clearTimeout(timer); ramp(amb, 0, FADE_OUT); }
       return;
@@ -141,7 +142,7 @@
   window.addEventListener('pageshow', function (e) {
     leaving = false;
     if (e.persisted && out) { on = false; out.gain.cancelScheduledValues(0); out.gain.value = 1; }
-    if (screenName === 'ship3d') { ambiance(); } // some browsers allow it at once; iPhone waits for a tap
+    ambiance();                                  // some browsers allow it at once; iPhone waits for a tap
   });
   document.addEventListener('visibilitychange', function () {
     if (!ctx) { return; }
