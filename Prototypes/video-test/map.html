@@ -130,7 +130,7 @@
     [47,'art','Queen Mary Medallion',540,235],
     [48,'art','The Royal Standard',520,235],
     [49,'art','Sport and Speed',475,238],
-    [50,'art','Royal Jubilee Week',344,236],
+    [50,'art','Royal Jubilee Week',344,206.5],
     [51,'art','History of Communication',561,263],
     [52,'art','Sussex Landscape',764,275],
     [53,'art','Hunting Through the Ages',828,253],
@@ -139,7 +139,7 @@
     [60,'food','Chelsea Chowder House & Bar',828,197,'Dining and bar. Nautical setting, modern cuisine.'],
     [61,'food','Promenade Café',562,182,'Casual all-day dining.'],
     [62,'food','Jubilee',538,182,'Coffee, ice cream and concessions.'],
-    [63,'food','Observation Bar',337,254,'Art Deco lounge bar.'],
+    [63,'food','Observation Bar',344,273.5,'Art Deco lounge bar.'],
     [64,'food','Midship Marketplace',786,275,'Quick bites, snacks and ship favorites.'],
     [65,'shop','Portside Marketplace',443,299,'Queen Mary merchandise, souvenirs and home goods.'],
     [66,'shop','Piccadilly Delights',489,272,'Candies and chocolates.'],
@@ -260,10 +260,12 @@
   ROOMS.forEach(function (r) {   // names go on after all rooms; narrow rooms read sideways
     var a = T(r[0], r[3]), w = r[3] - r[1], h = r[2] - r[0], cx = a[0] + w / 2, cy = a[1] + h / 2;
     if (!r[4].length) { return; }
-    if (w < 40 || r[4][0] === 'EMBARKATION') {
-      var side = text(cx, cy, r[4].join(' '), 'lbl');
-      side.setAttribute('transform', 'rotate(90 ' + cx + ' ' + cy + ')');
-      if (r[4][0] === 'EMBARKATION') { side.style.fontSize = '5px'; }
+    if (w < 40) {
+      var words = h < 60 ? r[4] : [r[4].join(' ')];   // a short narrow room takes its name on two lines
+      words.forEach(function (line, i) {
+        var side = text(cx, cy + (i - (words.length - 1) / 2) * 8, line, 'lbl');
+        side.setAttribute('transform', 'rotate(90 ' + cx + ' ' + cy + ')');
+      });
       return;
     }
     r[4].forEach(function (line, i) { text(cx, cy + (i - (r[4].length - 1) / 2) * 8, line, 'lbl'); });
@@ -273,8 +275,8 @@
   // the Main Hall has no walls on this drawing, so give it an area to tap
   place('MAIN HALL', el('rect', { x: 345 - 296, y: 514, width: 60, height: 37, rx: 6, 'class': 'room hall' }));
 
-  label(320,221,'OBSERVATION'); label(330,221,'BAR');
-  label(538,264,'MAIN HALL');
+  label(333,240,'OBSERVATION'); label(341,240,'BAR');
+  label(532.5,266,'MAIN HALL');
   label(1085,240,'VICTORIA DECK','lbl deck'); label(1150,240,'BRITANNIA DECK','lbl deck'); label(1240,240,'CAPSTAN DECK','lbl deck');
   WC.forEach(function (w) { box(w[0], w[1], 'WC', 13); });
   box(506,273,'LIFT',17);
@@ -308,10 +310,11 @@
       }
       if (r.p) { place(r.p, shape); }
     });
-    D.labels.forEach(function (l) {              // [u, v, lines, sideways]
+    D.labels.forEach(function (l) {              // [u, v, lines, sideways, letter size]
       var p = T(GX(l[0]), GY(l[1]));
       l[2].forEach(function (line, i) {
         var t = text(p[0], p[1] + (i - (l[2].length - 1) / 2) * 8, line, 'lbl');
+        if (l[4]) { t.style.fontSize = l[4] + 'px'; }
         if (l[3]) { t.setAttribute('transform', 'rotate(90 ' + p[0] + ' ' + p[1] + ')'); }
       });
     });

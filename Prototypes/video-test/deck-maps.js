@@ -40,7 +40,7 @@ var DECK_MAPS = {
       { r: [538,279,561,294] },
       { r: [769,183,995,224] }, { r: [715,224,995,267] }, { r: [769,267,995,300] }, { r: [1062,224,1232,267] }
     ],
-    labels: [[535,240,['BRIDGE']], [590,322,["CAPTAIN'S QUARTERS"],true], [742,262,['WIRELESS','RADIO','ROOM']]],
+    labels: [[535,240,['BRIDGE']], [590,322,["CAPTAIN'S QUARTERS"],true], [742,245.5,['WIRELESS','RADIO','ROOM'],false,5.2]],
     small: [],
     pins: [[1,496,161],[2,594,206],[59,669,194],[3,742,200],[25,806,156],[58,882,156],[26,958,156]]
   },
@@ -89,8 +89,8 @@ var DECK_MAPS = {
       [262,166,['SHUFFLE','BOARD']], [262,228,['WWII','GUN']], [400,197,['MAURETANIA','ROOM']],
       [588,133,['STATEROOMS M001–M037'],true], [567,265,['STATEROOMS M002–M038'],true],
       [1020,132,['STATEROOMS M101–M161'],true], [1020,264,['STATEROOMS M102–M162'],true], [1120,196,['M202–M220'],true],
-      [560,193,['TRAVEL BUREAU'],true], [790,196,['FITNESS','CENTER']], [1338,196,['EXHIBITS'],true],
-      [1448,196,['BRITANNIA','SALON']], [1588,196,['BRITANNIA','DECK']]
+      [578,193.5,['TRAVEL BUREAU'],true], [790,196,['FITNESS','CENTER']], [1267,196,['EXHIBITS'],true],
+      [1447.5,200,['BRITANNIA','SALON']], [1588,196,['BRITANNIA','DECK']]
     ],
     small: [[675,247,'LIFT',17]],
     pins: [[12,650,192],[42,710,160],[55,728,224]]
@@ -116,9 +116,9 @@ var DECK_MAPS = {
       { d: ['M',1470,150,'L',1611,160,'L',1611,298,'L',1470,308,'L',1470,280,'L',1546,271,'L',1546,197,'L',1470,188,'Z'], k: 'event', p: 'capstan' }
     ],
     labels: [
-      [222,210,['WELL DECK'],true], [545,230,['HOTEL','LOBBY']], [694,160,['LOBBY','MARKETPLACE']],
-      [505,162,['STATEROOMS A001–A035'],true], [520,288,['STATEROOMS A002–A036'],true],
-      [1065,160,['STATEROOMS A101–A185'],true], [1065,295,['STATEROOMS A102–A184'],true],
+      [230,210,['WELL DECK'],true], [565,229.5,['HOTEL','LOBBY']], [694,160,['LOBBY','MARKETPLACE']],
+      [512,162,['STATEROOMS A001–A035'],true], [525,287.5,['STATEROOMS A002–A036'],true],
+      [1087.5,159.5,['STATEROOMS A101–A185'],true], [1097.5,295.5,['STATEROOMS A102–A184'],true],
       [1252,234,['A201–A205'],true], [1400,234,['A204 · A207'],true], [1578,230,['CAPSTAN','LOUNGE'],true]
     ],
     small: [[434,228,'WC',13], [823,179,'WC',13], [823,283,'WC',13], [1455,163,'WC',13], [1455,300,'WC',13],
@@ -143,11 +143,11 @@ var DECK_MAPS = {
       { r: [962,179,1352,215] }, { r: [1376,181,1527,217] }
     ],
     labels: [
-      [590,138,['STATEROOMS B301–B341'],true], [590,262,['STATEROOMS B302–B342'],true],
-      [1150,138,['STATEROOMS B401–B495'],true], [1150,262,['STATEROOMS B402–B496'],true],
+      [606,138,['STATEROOMS B301–B341'],true], [605.5,260.5,['STATEROOMS B302–B342'],true],
+      [1247.5,138.5,['STATEROOMS B401–B495'],true], [1248.5,261.5,['STATEROOMS B402–B496'],true],
       [1157,197,['501–509 · 502/504'],true], [1451,199,['511–517 · 506/508'],true]
     ],
-    small: [[665,247,'LIFT',17]],
+    small: [[690,247,'LIFT',17]],
     pins: [[70,303,196],[15,374,261]]
   },
 
@@ -173,11 +173,11 @@ var DECK_MAPS = {
     ],
     labels: [
       [540,228,['FIRST-CLASS','POOL VIEWING','AREA']], [570,292,['EXHIBITS']], [767,228,['WINDSOR','SALON']], [895,222,['GRAND','SALON']],
-      [1270,190,['ENGINE','ROOM']], [1470,292,['VISITOR','CENTER']], [1690,192,['AFT STEERING &','PROPELLER BOX'],true],
-      [1060,346,['WALKWAY TO THE ENGINE ROOM'],true]
+      [1287.5,220,['ENGINE','ROOM']], [1515,225,['VISITOR','CENTER']], [1690,192,['AFT STEERING &','PROPELLER BOX'],true],
+      [1073.5,345.5,['WALKWAY TO THE ENGINE ROOM'],true]
     ],
     small: [[585,159,'WC',13], [1580,185,'WC',13], [626,285,'LIFT',17], [720,340,'EXIT',24]],
-    pins: [[16,671,221],[44,1350,226],[23,1420,231],[19,1463,167],[17,1529,167],[18,1493,235],[20,1565,262],[21,1663,229],[22,1729,229]]
+    pins: [[16,671,221],[44,1350,226],[23,1420,231],[19,1463,167],[17,1529,167],[18,1562,205],[20,1565,262],[21,1663,229],[22,1729,229]]
   },
 
   ground: { name: 'Ground Floor', c: 221,
