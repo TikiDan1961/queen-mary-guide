@@ -343,7 +343,7 @@
   chip('all', 'All');
   Object.keys(CATS).forEach(function (k) { if (P.some(function (d) { return d[1] === k; })) { chip(k, CATS[k].name, CATS[k].color); } });
 
-  // pins, ordered bow to stern for Previous / Next
+  // pins, drawn bow to stern
   var pins = P.slice().sort(function (a, b) { return a[3] - b[3] || a[0] - b[0]; }).map(function (d) {
     var p = T(d[3], d[4]);
     var g = el('g', { 'class': 'pin', tabindex: 0, role: 'button', 'aria-label': d[0] + ', ' + d[2] });
@@ -428,8 +428,8 @@
   }
   function raise(up) { card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
   function closeCard() { raise(false); unpick(); }
-  function step(n) {
-    var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; });
+  function step(n) {   // Previous / Next go in number order
+    var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; }).sort(function (a, b) { return a.d[0] - b.d[0]; });
     var i = list.indexOf(current);
     openCard(list[(i + n + list.length) % list.length]);
   }
