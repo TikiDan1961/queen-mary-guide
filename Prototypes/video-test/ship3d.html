@@ -200,7 +200,7 @@
 
   function boat(x, s, i) {                                // one lifeboat on its davits, s = which side
     var y = 68 + off(i), zo = s * 56, zi = s * 47, on = sel === 1;
-    var white = on ? '#ffe9a8' : '#f4f1e6';
+    var white = on ? '#c4f7d3' : '#f4f1e6';
     [x - 14, x + 14].forEach(function (dx) { seg(P(dx, y - 3, s * 45), P(dx, y + 11, s * 49), '#b9b4a6', Math.max(0.5, 1.6 * S)); seg(P(dx, y + 11, s * 49), P(dx, y + 8, zo), '#b9b4a6', Math.max(0.5, 1.4 * S)); });
     poly([P(x - 16, y + 5, zi), P(x + 16, y + 5, zi), P(x + 16, y + 5, zo), P(x - 16, y + 5, zo)], '#cfc9b8');
     var q = [P(x - 17, y + 6, zo), P(x - 11, y, zo), P(x + 11, y, zo), P(x + 17, y + 6, zo), P(x + 9, y + 9, zo), P(x - 9, y + 9, zo)];
@@ -219,8 +219,8 @@
 
   function drawLayer(L, i) {
     var dy = off(i), lo = ringOf(L.lo), hi = ringOf(L.hi), n = lo.length, k, along = 0;
-    var on = sel === L.d, base = on ? [233, 186, 82] : L.color, white = L.color === WHITE;
-    var teak = on ? '#f4d27a' : (white ? '#b8976a' : '#7d6846');
+    var on = sel === L.d, base = on ? [46, 190, 104] : L.color, white = L.color === WHITE;
+    var teak = on ? '#7fe39d' : (white ? '#b8976a' : '#7d6846');
     if (L.floor) { surface(L.floor, i, dy, teak, L.d); edge(L.floor, i, dy, 'rgba(244,241,230,.7)', Math.max(0.5, 1.6 * S)); }
     if (L.boats) { boats(i, false); }
     var walls = [];
@@ -247,7 +247,7 @@
       faces.push({ d: L.d, pts: q });
       if (L.boot && !on) { var red = rgb(RED, w.light); poly([at(0, 0), at(1, 0), at(1, .5), at(0, .5)], red, red, 0.8); }
       if (L.win) {
-        var color = on ? 'rgba(80,58,20,.7)' : (white ? 'rgba(30,42,70,.72)' : 'rgba(178,212,204,.6)');
+        var color = on ? 'rgba(8,66,36,.75)' : (white ? 'rgba(30,42,70,.72)' : 'rgba(178,212,204,.6)');
         L.win.forEach(function (row) {
           var sp = row[0], s, u;
           for (s = Math.ceil(w.from / sp) * sp; s < w.from + w.len; s += sp) {
@@ -259,7 +259,7 @@
       if (i === 4 && !on) { seg(at(0, .03), at(1, .03), 'rgba(20,22,30,.8)', Math.max(0.6, 2 * S)); }
     });
     surface(L.hi, i + 1, dy, teak, L.d);
-    if (apart > 0.05 || on) { edge(L.hi, i + 1, dy, on ? '#fff3cf' : 'rgba(217,178,95,.85)', on ? 2 : 0.9); }
+    if (apart > 0.05 || on) { edge(L.hi, i + 1, dy, on ? '#dcffe6' : 'rgba(217,178,95,.85)', on ? 2 : 0.9); }
     else if (white) { edge(L.hi, i + 1, dy, 'rgba(250,248,240,.75)', Math.max(0.5, 1.4 * S)); }
     if (L.boats) { boats(i, true); }
   }
@@ -359,7 +359,7 @@
     g.globalAlpha = (apart - 0.5) * 2; g.font = '700 12px Lato, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     LAYERS.forEach(function (L, i) {
       var y = P(0, (LEVEL[i] + LEVEL[i + 1]) / 2 + off(i), 0)[1], on = sel === L.d;
-      g.fillStyle = on ? '#ffe9a8' : '#f3ead3';
+      g.fillStyle = on ? '#8ff0ab' : '#f3ead3';
       g.fillText(DECKS[L.d].short, 8, y);
       faces.push({ d: L.d, pts: [[0, y - 14], [78, y - 14], [78, y + 14], [0, y + 14]] });
     });
