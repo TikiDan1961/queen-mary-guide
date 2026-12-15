@@ -20,7 +20,7 @@
   .chip i { width:10px; height:10px; border-radius:50%; margin-bottom:2px; }
   .chip[aria-pressed="true"] { position:relative; z-index:1; border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); }
   .mapwrap { padding:8px 0 calc(12px + env(safe-area-inset-bottom)); }
-  .phone.cardup { padding-bottom:70vh; }
+  .phone.cardup { padding-bottom:80vh; }
   svg.map { display:block; width:100%; height:auto; }
   .room { fill:#17294a; stroke:#8d7443; stroke-width:.7; }
   .room.food { fill:#3b2030; }
@@ -56,7 +56,7 @@
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
   .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:19px; color:var(--gold-hi); padding-right:36px; }
   .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
-  .card p.story { margin-top:10px; }
+  .card p.story { margin-top:10px; white-space:pre-line; }
   .card p.small { font-size:13px; color:#b9b29c; }
   .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
   .nav[hidden] { display:none; }
@@ -90,6 +90,7 @@
 </div>
 
 <script src="deck-maps.js"></script>
+<script src="exhibit-text.js"></script>
 <script>
 (function () {
   var CATS = {
@@ -169,8 +170,6 @@
   var EVENT = 'Shown set up for an event.';
   // Pictures for numbered places, by their number (sources in Docs\experience-photo-sources-2026-12-14.md).
   var NUMBERED = { 2: '24604543', 15: '28883782', 17: '24603500', 18: '24604445', 20: '25518849', 23: '24604562', 24: '26499641' };
-  // Write-ups from the ship's exhibits page (queenmary.com/exhibits.htm), copied as written. One place so far, to try the look.
-  var STORY = { 4: "Passengers known to be suffering from an infectious disease, those with lice, or those who received medical treatment in the onboard hospital were confined to the privacy of the Isolation Ward. This eerily quiet space wasn’t just used for ill passengers, but it would also house any stowaways who were captured during a voyage. This space has become a favorite haunt for paranormal YouTubers and investigators alike. Visitors will find a long list of stowaways, as well as all known recorded deaths during the ship’s career." };
   var PLACES = {
     'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: pic('24603972') },
     'MAIN HALL': { name: 'Main Hall', photo: pic('26497046') },
