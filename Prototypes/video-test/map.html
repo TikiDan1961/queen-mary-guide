@@ -165,6 +165,8 @@
   var SITE = 'https://www.queenmary.com/files/6994/';
   function pic(id, what, ext) { return { src: SITE + id + '_ImageMediumWidth.' + (ext || 'jpg'), what: what }; }
   var EVENT = 'Shown set up for an event.';
+  // Pictures for numbered places, by their number (sources in Docs\experience-photo-sources-2026-12-14.md).
+  var NUMBERED = { 2: '24604543', 15: '28883782', 17: '24603500', 18: '24604445', 20: '25518849', 23: '24604562', 24: '26499641' };
   var PLACES = {
     'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: pic('24603972') },
     'MAIN HALL': { name: 'Main Hall', photo: pic('26497046') },
@@ -209,6 +211,9 @@
     document.querySelector('h1').textContent = deckName;
     document.getElementById('map').setAttribute('aria-label', 'Map of the ' + deckName + ', bow at the top');
   }
+  Object.keys(PLACES).forEach(function (k) {   // a room with a numbered marker shows that number's picture
+    var q = PLACES[k]; if (!q.photo && NUMBERED[q.pin]) { q.photo = pic(NUMBERED[q.pin]); }
+  });
 
   // turn the map so the bow is at the top
   function T(x, y) { return [345 - y, x]; }
@@ -327,8 +332,7 @@
     pins.forEach(function (p) {
       var on = key === 'all' || p.d[1] === key;
       p.g.classList.toggle('off', !on);
-      // Experience goes to its lowest number on the deck; the others to the one nearest the bow
-      if (on && (!first || (key === 'exp' && p.d[0] < first.d[0]))) { first = p; }
+      if (on && (!first || p.d[0] < first.d[0])) { first = p; }   // each button goes to its lowest number
     });
     return first;
   }
@@ -422,7 +426,9 @@
       : d[1] === 'photo' ? "Part of the ship's Historic Photo Walk." : '';
     document.getElementById('nav').hidden = false;
     var here = Object.keys(PLACES).filter(function (k) { return PLACES[k].pin === d[0]; })[0];
-    showPhoto(here ? PLACES[here] : null);
+    var info = here ? PLACES[here] : null;       // Experience places without a picture show "Photo to come"
+    if (!info && (NUMBERED[d[0]] || d[1] === 'exp')) { info = { name: d[2], photo: NUMBERED[d[0]] ? pic(NUMBERED[d[0]]) : undefined }; }
+    showPhoto(info);
     raise(true);
     bring(pin.g);
   }
