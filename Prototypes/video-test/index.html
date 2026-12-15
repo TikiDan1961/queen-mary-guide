@@ -341,7 +341,7 @@
     }
   };
   // "Interactive Guide" opens the 3D ship; the short wait lets its glow be seen
-  document.getElementById('guide').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('ship3d.html?from=home'); }, 350); });
+  document.getElementById('guide').addEventListener('click', function () { try { sessionStorage.removeItem('qm.deck'); } catch (e) { } setTimeout(function () { window.QMShell.go('ship3d.html?from=home'); }, 350); });
 
   // ---------- Options screen ----------
   var options = document.getElementById('options'), switches = options.querySelectorAll('[data-switch]'), opened = false;

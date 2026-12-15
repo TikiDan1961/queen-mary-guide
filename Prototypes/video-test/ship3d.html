@@ -475,7 +475,11 @@
 
   window.addEventListener('resize', size);
   if (document.fonts) { document.fonts.ready.then(size); }   // card heights change once the fonts arrive
-  show(0);                                              // open on the Sports Deck
+  // open on the Sports Deck, or on the deck whose map the guest is coming back from
+  var last = null;
+  try { last = sessionStorage.getItem('qm.deck'); } catch (e) { }
+  var lastMap = 'map.html' + (last === 'promenade' ? '' : '?deck=' + last);
+  show(Math.max(0, DECKS.map(function (d) { return d.map; }).indexOf(lastMap)));
   size(); animate();
 })();
 </script>

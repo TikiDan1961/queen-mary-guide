@@ -8,6 +8,7 @@
   if (host) {                                    // this screen is inside the home page: hand everything to it
     window.QMSound = {
       get: host.get, bell: host.bell, menu: host.menu,
+      roomOpen: host.roomOpen, roomClose: host.roomClose,
       leave: function (url, wait) { setTimeout(function () { window.parent.QMShell.go(url); }, wait); }
     };
     window.addEventListener('click', function () { host.tap(); });
@@ -34,6 +35,7 @@
   }
 
   // ---------- files ----------
+  var ROOM = 'open-room.wav', SHUT = 'close-room.wav';
   var TAP = 'menu.wav', RING = 'bell-ship-1.m4a', FAR = 'ship-bell-2.m4a', AMB = 'ambiance.m4a';
   var bytes = {}, decoded = {};
   function fetchBytes(file) {
@@ -50,7 +52,7 @@
     }
     return decoded[file];
   }
-  [TAP, RING, FAR, AMB].forEach(function (f) { fetchBytes(f).catch(function () { }); });
+  [TAP, ROOM, SHUT, RING, FAR, AMB].forEach(function (f) { fetchBytes(f).catch(function () { }); });
 
   // ---------- output ----------
   var amb = null;                                // volume of the ambiance and the distant bells together
@@ -59,7 +61,7 @@
     if (!ctx) {
       ctx = new AC(); out = ctx.createGain(); out.connect(ctx.destination);
       amb = ctx.createGain(); amb.gain.value = 0; amb.connect(out);
-      [TAP, RING, FAR, AMB].forEach(function (f) { sound(f).catch(function () { }); });
+      [TAP, ROOM, SHUT, RING, FAR, AMB].forEach(function (f) { sound(f).catch(function () { }); });
     }
     if (ctx.state !== 'running') { ctx.resume(); }
     return ctx;
@@ -78,10 +80,13 @@
 
   // ---------- button taps ----------
   var CLICK = 0.5;
-  function menu() {
+  function effect(file) {
     if (!get('sounds') || !open()) { return; }
-    sound(TAP).then(function (buffer) { play(buffer, CLICK, out); }).catch(function () { });
+    sound(file).then(function (buffer) { play(buffer, CLICK, out); }).catch(function () { });
   }
+  function menu() { effect(TAP); }
+  function roomOpen() { effect(ROOM); }          // a named room on a deck map, and the X on its window
+  function roomClose() { effect(SHUT); }
 
   // ---------- "Open the deck map" bell ----------
   var BELL = 0.5, ringing = null;
@@ -157,6 +162,6 @@
     else if (get('sounds') || get('ambiance')) { ctx.resume(); ambiance(); }
   });
 
-  window.QMSound = { get: get, set: set, open: open, output: function () { return out; }, menu: menu, bell: bell, tap: tap,
+  window.QMSound = { get: get, set: set, open: open, output: function () { return out; }, menu: menu, roomOpen: roomOpen, roomClose: roomClose, bell: bell, tap: tap,
     screen: screen, ambiance: ambiance, leave: leave, leaving: function () { return leaving; } };
 })();

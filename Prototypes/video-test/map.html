@@ -206,6 +206,8 @@
   }
   var D = DECK_MAPS.hasOwnProperty(wantDeck) ? DECK_MAPS[wantDeck] : null;
   var deckName = D ? D.name : 'Promenade Deck';
+  // the 3D ship picks this deck again on the way back (arrow or swipe)
+  try { sessionStorage.setItem('qm.deck', D ? wantDeck : 'promenade'); } catch (e) { }
   // a deck-maps.js point [u, v] in this map's own layout
   function GX(u) { return 40 + (u - 49) * 0.74; }
   function GY(v) { return 239 + (v - D.c) * 0.732; }
@@ -415,6 +417,8 @@
   }
   function openPlace(info, shape) {
     unpick(); chosen = shape; shape.classList.add('sel');
+    document.getElementById('close').setAttribute('data-sound', 'roomClose');   // this window's X closes a room
+    if (window.QMSound && QMSound.roomOpen) { QMSound.roomOpen(); }
     var d = info.pin && P.filter(function (x) { return x[0] === info.pin; })[0];
     document.getElementById('cCat').textContent = deckName;
     document.getElementById('cName').textContent = info.name;
@@ -433,6 +437,7 @@
   }
   function openCard(pin) {
     unpick();
+    document.getElementById('close').removeAttribute('data-sound');              // a numbered place: the usual tap
     current = pin; pin.g.classList.add('sel'); pin.g.parentNode.appendChild(pin.g);
     var d = pin.d;
     document.getElementById('cCat').textContent = CATS[d[1]].name + '  ·  No. ' + d[0];

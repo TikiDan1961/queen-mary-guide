@@ -11,7 +11,10 @@
     light(b); fade(b);                                   // also covers the keyboard
     var sound = window.QMSound;                          // without it, links still work on their own
     if (sound && b.hasAttribute('data-bell')) { sound.bell(); }   // only the "Open the ... Map" button rings
-    else if (sound && sound.menu) { sound.menu(); }
+    else if (sound) {                                    // data-sound names a different one, e.g. closing a room
+      var play = sound[b.getAttribute('data-sound')] || sound.menu;
+      if (play) { play(); }
+    }
     // a link waits a moment before leaving, so its glow is seen
     if (sound && b.tagName === 'A' && e.button === 0 && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault(); sound.leave(b.href, 250);
