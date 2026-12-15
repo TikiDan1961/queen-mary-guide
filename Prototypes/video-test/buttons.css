@@ -1,0 +1,7 @@
+/* Every button in the guide glows when tapped. */
+button, a.back, a.open-map { -webkit-tap-highlight-color:transparent; }
+.chip, .nav button, .controls button, .decks button { position:relative; transition:box-shadow .35s, border-color .35s; }
+a.back, a.open-map, .x { transition:box-shadow .35s, border-color .35s; }
+/* the class buttons.js adds while a button is tapped */
+button.tapped, a.tapped { border-color:#f2d98f !important; box-shadow:0 0 18px 4px rgba(244,207,110,.7) !important; transition:none !important; }
+.chip.tapped, .nav button.tapped, .controls button.tapped, .decks button.tapped { z-index:1; }

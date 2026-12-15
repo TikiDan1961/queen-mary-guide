@@ -51,8 +51,9 @@
   .here text { fill:#04101f; font:700 6.6px 'Lato',sans-serif; letter-spacing:.3px; text-anchor:middle; dominant-baseline:central; }
   @keyframes ping { 0% { transform:scale(.8); opacity:1; } 70%,100% { transform:scale(1.5); opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .here .ring { animation:none; } }
-  .card { position:fixed; max-height:78vh; overflow-y:auto; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
+  .card { position:fixed; max-height:78vh; max-height:78dvh; display:flex; flex-direction:column; left:50%; bottom:0; transform:translate(-50%,110%); width:100%; max-width:430px; z-index:10; background:linear-gradient(#17294a,#0d1830); border-top:2px solid var(--gold); border-radius:18px 18px 0 0; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 26px rgba(0,0,0,.6); transition:transform .25s; }
   .card.open { transform:translate(-50%,0); }
+  .cardbody { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
   .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:19px; color:var(--gold-hi); padding-right:36px; }
   .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
@@ -60,10 +61,10 @@
   .card p.small { font-size:13px; color:#b9b29c; }
   .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
   .nav[hidden] { display:none; }
-  .nav { display:flex; justify-content:space-between; margin-top:12px; }
-  .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; transition:box-shadow .35s, border-color .35s; -webkit-tap-highlight-color:transparent; }
-  .nav button:active, .nav button.tapped { border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); transition:none; }   /* same glow as the top buttons */
+  .nav { flex:none; display:flex; justify-content:space-between; margin-top:12px; }
+  .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="buttons.css">
 </head>
 <body>
 <div class="phone">
@@ -83,13 +84,16 @@
   <button class="x" id="close" aria-label="Close">&times;</button>
   <div class="cat" id="cCat"></div>
   <h2 id="cName"></h2>
+  <div class="cardbody" id="cardbody">
   <p id="cText"></p>
   <p class="story" id="cStory" hidden></p>
   <figure class="photo" id="cPhoto" hidden></figure>
   <p class="small" id="cMore"></p>
+  </div>
   <div class="nav" id="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
 </div>
 
+<script src="buttons.js"></script>
 <script src="deck-maps.js"></script>
 <script src="exhibit-text.js"></script>
 <script>
@@ -441,7 +445,7 @@
     raise(true);
     bring(pin.g);
   }
-  function raise(up) { card.scrollTop = 0; card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
+  function raise(up) { document.getElementById('cardbody').scrollTop = 0; card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
   function closeCard() { raise(false); unpick(); }
   function step(n) {   // Previous / Next go in number order
     var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; }).sort(function (a, b) { return a.d[0] - b.d[0]; });
@@ -449,12 +453,8 @@
     openCard(list[(i + n + list.length) % list.length]);
   }
   document.getElementById('close').onclick = closeCard;
-  function glow(b) {   // light a tapped button for a moment, long enough to be seen
-    b.classList.add('tapped'); clearTimeout(b.timer);
-    b.timer = setTimeout(function () { b.classList.remove('tapped'); }, 450);
-  }
-  document.getElementById('prev').onclick = function () { glow(this); step(-1); };
-  document.getElementById('next').onclick = function () { glow(this); step(1); };
+  document.getElementById('prev').onclick = function () { step(-1); };
+  document.getElementById('next').onclick = function () { step(1); };
 })();
 </script>
 </body>
