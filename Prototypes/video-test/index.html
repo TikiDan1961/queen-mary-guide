@@ -153,7 +153,7 @@
     soundOn = on;
     if (on) {
       var p = ensureAudio();
-      if (p) { p.then(function () { gain.gain.setTargetAtTime(1, actx.currentTime, 0.05); }); }
+      if (p) { p.then(function () { if (soundOn) { gain.gain.setTargetAtTime(1, actx.currentTime, 0.05); } }); }
     } else if (gain) { gain.gain.setTargetAtTime(0, actx.currentTime, 0.05); }
     pillUpdate();
   }
@@ -239,7 +239,9 @@
   }
   // ---------- start, taps, safety ----------
   function kick() { if (!reduced && !anyPlaying() && !userPaused) { tryPlay(vids[cur]); } }
+  var leaving = false;
   function toggle() {
+    if (leaving) { return; }
     if (!anyPlaying()) { setSound(true); playAll(); }
     else { setSound(!soundOn); }
     pillUpdate();
@@ -253,6 +255,25 @@
     ['loadedmetadata', 'loadeddata', 'canplay'].forEach(function (n) { vA.addEventListener(n, kick); });
     ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'scroll', 'keydown'].forEach(function (n) { window.addEventListener(n, kick, { passive: true }); });
   }
+
+  // ---------- leaving this screen ----------
+  // Fade the ship sounds away and stop the audio first, so nothing is cut off as the next screen opens.
+  var FADE = 0.6;                       // seconds
+  function leave(url) {
+    if (leaving) { return; }
+    leaving = true;
+    var go = function () { location.href = url; };
+    if (!soundOn || !gain || actx.state !== 'running') { setTimeout(go, 350); return; }
+    var t = actx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + FADE);
+    soundOn = false; pillUpdate();
+    setTimeout(function () { actx.suspend(); setTimeout(go, 100); }, FADE * 1000 + 50);
+  }
+  window.addEventListener('pageshow', function () { leaving = false; });
+  // "Interactive Guide" opens the 3D ship; "from=home" makes its back arrow return here
+  document.getElementById('guide').addEventListener('click', function () { leave('ship3d.html?from=home'); });
 
   stage.addEventListener('click', toggle);
   stage.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
@@ -279,8 +300,6 @@
     b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { on(b); off(b); } });
   });
   // "Begin Your Voyage" opens nothing for now: the Explore the Decks page (decks.html) is disconnected, not deleted.
-  // "Interactive Guide" opens the 3D ship; "from=home" makes its back arrow return here
-  document.getElementById('guide').addEventListener('click', function () { setTimeout(function () { location.href = 'ship3d.html?from=home'; }, 350); });
 })();
 </script></body>
 </html>
