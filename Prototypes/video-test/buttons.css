@@ -1,5 +1,6 @@
 /* Every button in the guide glows when tapped. */
-button, a.back, a.open-map { -webkit-tap-highlight-color:transparent; }
+body, button, a.back, a.open-map { -webkit-tap-highlight-color:transparent; }
+@media (hover:none) { body { cursor:pointer; } }   /* lets iPhone count a tap anywhere, for sound */
 .chip, .nav button, .controls button, .decks button { position:relative; transition:box-shadow .35s, border-color .35s; }
 a.back, a.open-map, .x { transition:box-shadow .35s, border-color .35s; }
 /* the class buttons.js adds while a button is tapped */

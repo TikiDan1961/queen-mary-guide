@@ -93,6 +93,7 @@
   <div class="nav" id="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
 </div>
 
+<script src="sound.js"></script>
 <script src="buttons.js"></script>
 <script src="deck-maps.js"></script>
 <script src="exhibit-text.js"></script>
@@ -437,7 +438,7 @@
     story(d[0]);
     document.getElementById('cMore').textContent = d[1] === 'exp' ? "Scan the numbered placard's QR code there for the ship's audio guide."
       : d[1] === 'photo' ? "Part of the ship's Historic Photo Walk." : '';
-    document.getElementById('nav').hidden = false;
+    document.getElementById('nav').hidden = !(steps && inFilter().length > 1);
     var here = Object.keys(PLACES).filter(function (k) { return PLACES[k].pin === d[0]; })[0];
     var info = here ? PLACES[here] : null;       // Experience places without a picture show "Photo to come"
     if (!info && (NUMBERED[d[0]] || d[1] === 'exp')) { info = { name: d[2], photo: NUMBERED[d[0]] ? pic(NUMBERED[d[0]]) : undefined }; }
@@ -447,8 +448,12 @@
   }
   function raise(up) { document.getElementById('cardbody').scrollTop = 0; card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
   function closeCard() { raise(false); unpick(); }
+  // No Previous / Next on a deck with only one location in each category (M Deck, B Deck, Ground Floor),
+  // or when the chosen category has just the one place, so there is nowhere to go.
+  var steps = P.some(function (d) { return P.filter(function (e) { return e[1] === d[1]; }).length > 1; });
+  function inFilter() { return pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; }); }
   function step(n) {   // Previous / Next go in number order
-    var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; }).sort(function (a, b) { return a.d[0] - b.d[0]; });
+    var list = inFilter().sort(function (a, b) { return a.d[0] - b.d[0]; });
     var i = list.indexOf(current);
     openCard(list[(i + n + list.length) % list.length]);
   }
