@@ -18,7 +18,7 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; justify-content:center; }
   .chip { display:flex; align-items:center; gap:6px; font:600 13px 'Josefin Sans',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:999px; padding:6px 10px 4px; cursor:pointer; }
   .chip i { width:10px; height:10px; border-radius:50%; margin-bottom:2px; }
-  .chip[aria-pressed="true"] { border-color:var(--gold-hi); box-shadow:0 0 10px rgba(244,207,110,.55); }
+  .chip[aria-pressed="true"] { position:relative; z-index:1; border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); }
   .mapwrap { padding:8px 0 calc(12px + env(safe-area-inset-bottom)); }
   .phone.cardup { padding-bottom:70vh; }
   svg.map { display:block; width:100%; height:auto; }
@@ -311,19 +311,34 @@
     b.className = 'chip'; b.type = 'button'; b.setAttribute('aria-pressed', key === 'all' ? 'true' : 'false');
     if (color) { var i = document.createElement('i'); i.style.background = color; b.appendChild(i); }
     b.appendChild(document.createTextNode(name));
+    b.setAttribute('data-key', key);
     b.onclick = function () {
-      filter = key;
-      Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
       closeCard();
-      var first = null;
-      pins.forEach(function (p) {
-        var on = key === 'all' || p.d[1] === key;
-        p.g.classList.toggle('off', !on);
-        if (on && !first) { first = p; }
-      });
-      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { bring(first.g); }
+      var first = show(key);
+      if (key === 'all') { window.scrollTo({ top: 0, behavior: 'smooth' }); } else if (first) { middle(first.g, 'smooth'); }
     };
     chips.appendChild(b);
+  }
+  function show(key) {   // light that chip, show its markers, and return the one to go to
+    filter = key;
+    svg.style.marginBottom = '';
+    Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-key') === key ? 'true' : 'false'); });
+    var first = null;
+    pins.forEach(function (p) {
+      var on = key === 'all' || p.d[1] === key;
+      p.g.classList.toggle('off', !on);
+      // Experience goes to its lowest number on the deck; the others to the one nearest the bow
+      if (on && (!first || (key === 'exp' && p.d[0] < first.d[0]))) { first = p; }
+    });
+    return first;
+  }
+  function middle(spot, how) {   // put the spot half way down the screen below the header
+    var r = spot.getBoundingClientRect(), head = document.querySelector('header').offsetHeight;
+    var move = r.top + r.height / 2 - head - (window.innerHeight - head) / 2;
+    // near the stern the page can end too soon, so add just enough room below the map
+    var need = window.scrollY + move - (document.documentElement.scrollHeight - window.innerHeight);
+    if (need > 0) { svg.style.marginBottom = Math.ceil(need) + 'px'; }
+    window.scrollBy({ top: move, behavior: how });
   }
   chip('all', 'All');
   Object.keys(CATS).forEach(function (k) { if (P.some(function (d) { return d[1] === k; })) { chip(k, CATS[k].name, CATS[k].color); } });
@@ -343,8 +358,8 @@
 
   // "You are here" (test). A sign's QR code would open map.html?here=63 (a place number).
   // With no number, the test spot is in the Queen's Salon.
+  var at = P.filter(function (d) { return String(d[0]) === wantPin; })[0];
   (function () {
-    var at = P.filter(function (d) { return String(d[0]) === wantPin; })[0];
     if (D && !at) { return; }                  // the test spot is only on the Promenade
     var p = at ? T(at[3], at[4]) : T(702, 241);
     var g = el('g', { 'class': 'here', role: 'img', 'aria-label': 'You are here (test)' + (at ? ', at ' + at[2] : '') });
@@ -354,11 +369,16 @@
     el('rect', { x: x - 43, y: y - 6.5, width: 86, height: 13, rx: 6.5 }, g);
     el('path', { d: 'M' + (p[0] - 4) + ' ' + (y + 6.3) + 'h8l-4 5z' }, g);
     el('text', { x: x, y: y }, g).textContent = 'YOU ARE HERE (TEST)';
-    window.addEventListener('load', function () {          // scroll so the spot is in view
-      var r = g.getBoundingClientRect(), head = document.querySelector('header').offsetHeight;
-      window.scrollTo(0, Math.max(0, window.scrollY + r.top + r.height / 2 - head - (window.innerHeight - head) / 2));
-    });
+    if (at) { window.addEventListener('load', function () { middle(g, 'auto'); }); }   // a sign's link goes to its own spot
   })();
+
+  // Each map opens on Experience, with its first number on that deck half way down the screen.
+  // Decks with no Experience places open on All, at the bow. A sign's ?here= link shows All.
+  if (!at && P.some(function (d) { return d[1] === 'exp'; })) {
+    var start = show('exp');
+    if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+    window.addEventListener('load', function () { middle(start.g, 'auto'); });
+  }
 
   var card = document.getElementById('card'), current = null;
   var chosen = null;                             // the room that is open
