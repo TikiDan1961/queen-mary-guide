@@ -358,8 +358,8 @@
 
   // "You are here" (test). A sign's QR code would open map.html?here=63 (a place number).
   // With no number, the test spot is in the Queen's Salon.
-  var at = P.filter(function (d) { return String(d[0]) === wantPin; })[0];
   (function () {
+    var at = P.filter(function (d) { return String(d[0]) === wantPin; })[0];
     if (D && !at) { return; }                  // the test spot is only on the Promenade
     var p = at ? T(at[3], at[4]) : T(702, 241);
     var g = el('g', { 'class': 'here', role: 'img', 'aria-label': 'You are here (test)' + (at ? ', at ' + at[2] : '') });
@@ -369,16 +369,13 @@
     el('rect', { x: x - 43, y: y - 6.5, width: 86, height: 13, rx: 6.5 }, g);
     el('path', { d: 'M' + (p[0] - 4) + ' ' + (y + 6.3) + 'h8l-4 5z' }, g);
     el('text', { x: x, y: y }, g).textContent = 'YOU ARE HERE (TEST)';
-    if (at) { window.addEventListener('load', function () { middle(g, 'auto'); }); }   // a sign's link goes to its own spot
+    var spot = g.querySelector('.ring');
+    window.addEventListener('load', function () { middle(spot, 'auto'); });   // the spot half way down the screen
   })();
 
-  // Each map opens on Experience, with its first number on that deck half way down the screen.
-  // Decks with no Experience places open on All, at the bow. A sign's ?here= link shows All.
-  if (!at && P.some(function (d) { return d[1] === 'exp'; })) {
-    var start = show('exp');
-    if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
-    window.addEventListener('load', function () { middle(start.g, 'auto'); });
-  }
+  // Every map opens on All, at the bow; a map with a "You are here" spot then scrolls to it.
+  // Stop the browser putting back an earlier scroll position.
+  if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
 
   var card = document.getElementById('card'), current = null;
   var chosen = null;                             // the room that is open
