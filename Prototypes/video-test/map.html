@@ -61,7 +61,8 @@
   .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
   .nav[hidden] { display:none; }
   .nav { display:flex; justify-content:space-between; margin-top:12px; }
-  .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; }
+  .nav button { font:600 14px 'Josefin Sans',sans-serif; color:var(--gold-hi); background:transparent; border:1px solid #9a7a42; border-radius:10px; padding:8px 16px 6px; cursor:pointer; transition:box-shadow .35s, border-color .35s; -webkit-tap-highlight-color:transparent; }
+  .nav button:active, .nav button.tapped { border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); transition:none; }   /* same glow as the top buttons */
 </style>
 </head>
 <body>
@@ -448,8 +449,12 @@
     openCard(list[(i + n + list.length) % list.length]);
   }
   document.getElementById('close').onclick = closeCard;
-  document.getElementById('prev').onclick = function () { step(-1); };
-  document.getElementById('next').onclick = function () { step(1); };
+  function glow(b) {   // light a tapped button for a moment, long enough to be seen
+    b.classList.add('tapped'); clearTimeout(b.timer);
+    b.timer = setTimeout(function () { b.classList.remove('tapped'); }, 450);
+  }
+  document.getElementById('prev').onclick = function () { glow(this); step(-1); };
+  document.getElementById('next').onclick = function () { glow(this); step(1); };
 })();
 </script>
 </body>
