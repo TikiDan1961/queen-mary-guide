@@ -56,6 +56,7 @@
   .card .cat { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
   .card h2 { margin:4px 0 4px; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:19px; color:var(--gold-hi); padding-right:36px; }
   .card p { margin:4px 0 0; font-family:'Lato',sans-serif; font-size:15px; line-height:1.45; }
+  .card p.story { margin-top:10px; }
   .card p.small { font-size:13px; color:#b9b29c; }
   .x { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #9a7a42; background:transparent; color:var(--gold-hi); font-size:19px; line-height:1; cursor:pointer; }
   .nav[hidden] { display:none; }
@@ -82,6 +83,7 @@
   <div class="cat" id="cCat"></div>
   <h2 id="cName"></h2>
   <p id="cText"></p>
+  <p class="story" id="cStory" hidden></p>
   <figure class="photo" id="cPhoto" hidden></figure>
   <p class="small" id="cMore"></p>
   <div class="nav" id="nav"><button id="prev">&lsaquo; Previous</button><button id="next">Next &rsaquo;</button></div>
@@ -167,6 +169,8 @@
   var EVENT = 'Shown set up for an event.';
   // Pictures for numbered places, by their number (sources in Docs\experience-photo-sources-2026-12-14.md).
   var NUMBERED = { 2: '24604543', 15: '28883782', 17: '24603500', 18: '24604445', 20: '25518849', 23: '24604562', 24: '26499641' };
+  // Write-ups from the ship's exhibits page (queenmary.com/exhibits.htm), copied as written. One place so far, to try the look.
+  var STORY = { 4: "Passengers known to be suffering from an infectious disease, those with lice, or those who received medical treatment in the onboard hospital were confined to the privacy of the Isolation Ward. This eerily quiet space wasn’t just used for ill passengers, but it would also house any stowaways who were captured during a voyage. This space has become a favorite haunt for paranormal YouTubers and investigators alike. Visitors will find a long list of stowaways, as well as all known recorded deaths during the ship’s career." };
   var PLACES = {
     'OBSERVATION BAR': { name: 'Observation Bar', pin: 63, photo: pic('24603972') },
     'MAIN HALL': { name: 'Main Hall', photo: pic('26497046') },
@@ -398,12 +402,16 @@
     img.onerror = function () { var d = document.createElement('div'); d.className = 'none'; d.textContent = 'Photo could not load'; box.replaceChild(d, img); };
     add('figcaption', box, (ph.what ? ph.what + ' ' : '') + 'Photo: The Queen Mary.');
   }
+  function story(n) {                             // the longer write-up, where there is one
+    var p = document.getElementById('cStory'); p.textContent = STORY[n] || ''; p.hidden = !STORY[n];
+  }
   function openPlace(info, shape) {
     unpick(); chosen = shape; shape.classList.add('sel');
     var d = info.pin && P.filter(function (x) { return x[0] === info.pin; })[0];
     document.getElementById('cCat').textContent = deckName;
     document.getElementById('cName').textContent = info.name;
     document.getElementById('cText').textContent = d ? d[5] || '' : '';
+    story(info.pin);
     document.getElementById('cMore').textContent = '';
     document.getElementById('nav').hidden = true;
     showPhoto(info);
@@ -422,6 +430,7 @@
     document.getElementById('cCat').textContent = CATS[d[1]].name + '  ·  No. ' + d[0];
     document.getElementById('cName').textContent = d[2];
     document.getElementById('cText').textContent = d[5] || '';
+    story(d[0]);
     document.getElementById('cMore').textContent = d[1] === 'exp' ? "Scan the numbered placard's QR code there for the ship's audio guide."
       : d[1] === 'photo' ? "Part of the ship's Historic Photo Walk." : '';
     document.getElementById('nav').hidden = false;
@@ -432,7 +441,7 @@
     raise(true);
     bring(pin.g);
   }
-  function raise(up) { card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
+  function raise(up) { card.scrollTop = 0; card.classList.toggle('open', up); document.querySelector('.phone').classList.toggle('cardup', up); }
   function closeCard() { raise(false); unpick(); }
   function step(n) {   // Previous / Next go in number order
     var list = pins.filter(function (p) { return filter === 'all' || p.d[1] === filter; }).sort(function (a, b) { return a.d[0] - b.d[0]; });
