@@ -342,8 +342,9 @@
   };
   // "Interactive Guide" opens the 3D ship; the short wait lets its glow be seen
   document.getElementById('guide').addEventListener('click', function () { try { sessionStorage.removeItem('qm.deck'); } catch (e) { } setTimeout(function () { window.QMShell.go('ship3d.html?from=home'); }, 350); });
-  // "Choose Your Era" opens the costume cutout (the same photo page, with the costume boards)
-  document.getElementById('era').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html?mode=costume'); }, 350); });
+  // "Choose Your Era" is disconnected for now: the costume cutout is on the back burner (kept in postcard.html
+  // and costumes.js). To reconnect it, restore the line below and add #era to the ship sound's list further down.
+  // document.getElementById('era').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html?mode=costume'); }, 350); });
   // "Time Travel Photo Studio" opens the vintage postcard maker
   document.getElementById('studio').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html'); }, 350); });
 
@@ -369,7 +370,7 @@
   // If the ship sound was left on, it comes back with the first tap (browsers allow sound only after one).
   window.addEventListener('click', function (e) {
     if (!QMSound.get('sounds') || !QMSound.get('ship') || soundOn || away) { return; }
-    if (e.target.closest && e.target.closest('#stage, #guide, #era, #studio, [data-switch]')) { return; }
+    if (e.target.closest && e.target.closest('#stage, #guide, #studio, [data-switch]')) { return; }
     setSound(true);
   });
 
