@@ -16,9 +16,15 @@
   h1 { margin:0; flex:1; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:20px; color:var(--gold-hi); letter-spacing:1px; padding-right:50px; }
   .stage { display:flex; justify-content:center; align-items:center; padding:14px 14px 0; }
   .empty { width:100%; aspect-ratio:4/3; border:1px dashed #9a7a42; border-radius:12px; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font:15px/1.5 'Lato',sans-serif; color:#b9b29c; }
-  canvas { display:block; max-width:100%; max-height:52vh; width:auto; height:auto; box-shadow:0 8px 26px rgba(0,0,0,.6); }
+  canvas { display:block; max-width:100%; max-height:52vh; max-height:52dvh; width:auto; height:auto; box-shadow:0 8px 26px rgba(0,0,0,.6); }
   [hidden] { display:none !important; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:16px 12px 0; }
+  canvas.fitting { touch-action:none; cursor:grab; }
+  .fit { padding:10px 20px 0; text-align:center; font:13px/1.45 'Lato',sans-serif; color:var(--cream); }
+  .fit label { display:flex; align-items:center; gap:10px; margin-top:8px; color:var(--gold); }
+  .fit input { flex:1; accent-color:#d9b25f; }
+  .group { padding-top:12px; }
+  .group h2 { margin:0 0 7px; text-align:center; font:600 11px 'Josefin Sans',sans-serif; letter-spacing:3px; text-transform:uppercase; color:var(--gold); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:0 12px; }
   .chip { font:600 14px 'Josefin Sans',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:999px; padding:8px 14px 6px; cursor:pointer; }
   .chip[aria-pressed="true"] { z-index:1; border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); }
   .actions { display:grid; gap:12px; padding:18px 18px 0; }
@@ -42,10 +48,28 @@
     <canvas id="card" role="img" aria-label="Your vintage postcard" hidden></canvas>
   </div>
 
-  <div class="chips" id="styles" role="group" aria-label="Postcard style">
-    <button class="chip" type="button" data-style="sepia" aria-pressed="true">Sepia</button>
-    <button class="chip" type="button" data-style="mono" aria-pressed="false">Black &amp; White</button>
-    <button class="chip" type="button" data-style="tint" aria-pressed="false">Hand-tinted</button>
+  <div class="fit" id="fit" hidden>
+    Drag your photo to line up your face.
+    <label>Face size <input id="size" type="range" min="0.4" max="3" step="0.01" value="1"></label>
+  </div>
+
+  <div class="group" id="wardrobe" hidden>
+    <h2>Costume</h2>
+    <div class="chips" id="costumes" role="group" aria-label="Costume">
+      <button class="chip" type="button" data-costume="captain" aria-pressed="true">Captain</button>
+      <button class="chip" type="button" data-costume="sailor" aria-pressed="false">Sailor</button>
+      <button class="chip" type="button" data-costume="dinner" aria-pressed="false">Dinner Jacket</button>
+      <button class="chip" type="button" data-costume="gown" aria-pressed="false">Evening Gown</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>Style</h2>
+    <div class="chips" id="styles" role="group" aria-label="Postcard style">
+      <button class="chip" type="button" data-style="sepia" aria-pressed="true">Sepia</button>
+      <button class="chip" type="button" data-style="mono" aria-pressed="false">Black &amp; White</button>
+      <button class="chip" type="button" data-style="tint" aria-pressed="false">Hand-tinted</button>
+    </div>
   </div>
 
   <div class="actions">
@@ -59,12 +83,17 @@
 
 <script src="sound.js"></script>
 <script src="buttons.js"></script>
+<script src="costumes.js"></script>
 <script>
 (function () {
   var canvas = document.getElementById('card'), empty = document.getElementById('empty');
   var input = document.getElementById('file'), save = document.getElementById('save'), note = document.getElementById('note');
   var photo = null, style = 'sepia', ready = null, turn = 0;
   var LONG = 1400;                                   // long side of the picture, in pixels
+  var costume = '', face = { zoom: 1, x: 0, y: 0 }, layout = null, art = {};
+  var fit = document.getElementById('fit'), size = document.getElementById('size');
+  var board = document.createElement('canvas'); board.width = 900; board.height = 1200;
+  var PREVIEW = { sepia: 'sepia(.85)', mono: 'grayscale(1)', tint: 'sepia(.25) saturate(.9)' };   // rough look while dragging
 
   // the lettering must be loaded before it can be drawn on the card
   var fonts = document.fonts ? Promise.all(['400 90px Yellowtail', '600 90px Cinzel', '600 40px "Josefin Sans"']
@@ -76,14 +105,14 @@
   }
 
   // the photo, aged, on its own canvas
-  function aged(w, h, crop) {
+  function aged(source, w, h, crop) {
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
     var soft = style === 'tint' ? 0.55 : 0.8;       // old lenses and presses were softer
     var s = document.createElement('canvas'); s.width = Math.round(w * soft); s.height = Math.round(h * soft);
     var sg = s.getContext('2d'); sg.imageSmoothingQuality = 'high';
-    sg.drawImage(photo, crop.x, crop.y, crop.w, crop.h, 0, 0, s.width, s.height);
+    sg.drawImage(source, crop.x, crop.y, crop.w, crop.h, 0, 0, s.width, s.height);
     g.drawImage(s, 0, 0, w, h);
 
     var data = g.getImageData(0, 0, w, h), d = data.data;
@@ -117,13 +146,62 @@
     g.fillText(words, x, y);
   }
 
+  // ---------- costume cutout ----------
+  function loadArt(key) {                            // the two drawings of a board
+    if (!key) { return Promise.resolve(); }
+    if (art[key]) { return Promise.resolve(); }
+    return Promise.all(['under', 'over'].map(function (layer) {
+      return new Promise(function (done, fail) {
+        var img = new Image(); img.onload = function () { done(img); }; img.onerror = fail;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(COSTUMES[key][layer]);
+      });
+    })).then(function (two) { art[key] = { under: two[0], over: two[1] }; });
+  }
+
+  function oval(g) { g.beginPath(); g.ellipse(HOLE.x, HOLE.y, HOLE.rx, HOLE.ry, 0, 0, Math.PI * 2); }
+
+  function dressed() {                               // the board, with the guest's photo behind the face hole
+    var g = board.getContext('2d');
+    g.clearRect(0, 0, board.width, board.height);
+    g.drawImage(art[costume].under, 0, 0, board.width, board.height);
+    g.save(); oval(g); g.clip();
+    g.fillStyle = '#d8cab0'; g.fillRect(0, 0, board.width, board.height);
+    if (photo) {
+      var scale = HOLE.rx * 4.4 / Math.min(photo.naturalWidth, photo.naturalHeight) * face.zoom;
+      var dw = photo.naturalWidth * scale, dh = photo.naturalHeight * scale;
+      face.x = Math.max(-dw / 2, Math.min(dw / 2, face.x));                // the hole stays on the photo
+      face.y = Math.max(-dh * 0.55, Math.min(dh * 0.45, face.y));
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(photo, HOLE.x - dw * 0.5 + face.x, HOLE.y - dh * 0.45 + face.y, dw, dh);
+    } else {
+      g.fillStyle = '#5a4424'; g.textAlign = 'center'; g.font = '600 40px "Josefin Sans", sans-serif';
+      g.fillText('Your face', HOLE.x, HOLE.y); g.fillText('here', HOLE.x, HOLE.y + 48);
+    }
+    g.restore();
+    oval(g); g.strokeStyle = '#7a5a2c'; g.lineWidth = 9; g.stroke();
+    g.drawImage(art[costume].over, 0, 0, board.width, board.height);
+    return board;
+  }
+
+  function quick() {                                 // while dragging: move the face without ageing it again
+    if (!costume || !art[costume] || !layout) { return; }
+    turn++; ready = null; save.disabled = true;
+    var c = layout.crop;
+    canvas.getContext('2d').drawImage(dressed(), c.x, c.y, c.w, c.h, layout.edge, layout.edge, layout.w, layout.h);
+    canvas.style.filter = PREVIEW[style];
+  }
+
+  // ---------- the card ----------
   function draw() {
-    if (!photo) { return; }
+    var fitting = !!(costume && photo);
+    fit.hidden = !fitting; canvas.classList.toggle('fitting', fitting);
     var mine = ++turn;
     ready = null; save.disabled = true;
-    fonts.then(function () {
+    if (!photo && !costume) { canvas.hidden = true; empty.hidden = false; return; }
+    Promise.all([fonts, loadArt(costume)]).then(function () {
       if (mine !== turn) { return; }
-      var pw = photo.naturalWidth, ph = photo.naturalHeight;
+      var source = costume ? dressed() : photo;
+      var pw = costume ? source.width : photo.naturalWidth, ph = costume ? source.height : photo.naturalHeight;
       var shape = Math.max(0.66, Math.min(1.6, pw / ph));       // very wide or tall photos are trimmed
       var cw = Math.min(pw, ph * shape), ch = cw / shape;
       var crop = { x: (pw - cw) / 2, y: (ph - ch) / 2, w: cw, h: ch };
@@ -136,7 +214,8 @@
         g.fillStyle = 'rgba(120,92,48,' + (0.05 + (noise(n + 7) + 0.5) * 0.1) + ')';
         g.fillRect((noise(n) + 0.5) * canvas.width, (noise(n + 0.5) + 0.5) * canvas.height, 2, 2);
       }
-      g.drawImage(aged(w, h, crop), edge, edge);
+      g.drawImage(aged(source, w, h, crop), edge, edge);
+      layout = { crop: crop, w: w, h: h, edge: edge };
       g.strokeStyle = 'rgba(70,50,20,.55)'; g.lineWidth = 3; g.strokeRect(edge, edge, w, h);
 
       var mid = canvas.width / 2, top = edge + h;
@@ -148,18 +227,20 @@
       g.fillStyle = '#6d5730';
       line(g, 'LONG BEACH  ·  CALIFORNIA', '600 #px "Josefin Sans", sans-serif', Math.round(band * 0.13), mid, top + band * 0.86, w);
 
-      empty.hidden = true; canvas.hidden = false;
+      empty.hidden = true; canvas.hidden = false; canvas.style.filter = '';
+      if (!photo) { return; }                        // a board with no face yet is not for saving
       canvas.toBlob(function (blob) {
         if (mine !== turn || !blob) { return; }
         ready = blob; save.disabled = false;
       }, 'image/jpeg', 0.92);
-    });
+    }).catch(function () { note.textContent = 'That costume could not be drawn.'; });
   }
 
   function load(file) {
     var url = URL.createObjectURL(file), img = new Image();
     img.onload = function () {
       URL.revokeObjectURL(url); photo = img;
+      face = { zoom: 1, x: 0, y: 0 }; size.value = 1;
       note.textContent = 'To keep it, tap Save or share, then Save Image. Your photo stays on this phone.';
       draw();
     };
@@ -177,6 +258,52 @@
       setTimeout(draw, 30);                           // let the button light up first
     };
   });
+
+  Array.prototype.forEach.call(document.querySelectorAll('#costumes .chip'), function (chip) {
+    chip.onclick = function () {
+      costume = chip.getAttribute('data-costume');
+      Array.prototype.forEach.call(chip.parentNode.children, function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+      setTimeout(draw, 30);
+    };
+  });
+
+  function zoomTo(z) { face.zoom = Math.max(0.4, Math.min(3, z)); size.value = face.zoom; }
+  size.oninput = function () { zoomTo(+size.value); quick(); };
+  size.onchange = draw;
+
+  // one finger moves the face, two fingers resize it
+  var fingers = {}, moved = false;
+  function apart(list) { return Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y); }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!costume || !photo) { return; }
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    var f = fingers[e.pointerId]; if (!f || !layout) { return; }
+    var ids = Object.keys(fingers), before = ids.length > 1 ? apart(ids.map(function (k) { return fingers[k]; })) : 0;
+    var unit = canvas.width / canvas.getBoundingClientRect().width * layout.crop.w / layout.w;
+    face.x += (e.clientX - f.x) * unit / ids.length; face.y += (e.clientY - f.y) * unit / ids.length;
+    f.x = e.clientX; f.y = e.clientY;
+    if (before) { zoomTo(face.zoom * apart(ids.map(function (k) { return fingers[k]; })) / before); }
+    moved = true; quick();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) {
+    canvas.addEventListener(n, function (e) {
+      delete fingers[e.pointerId];
+      if (moved && !Object.keys(fingers).length) { moved = false; draw(); }
+    });
+  });
+
+  // "Choose Your Era" opens this page as the costume cutout; "Time Travel Photo Studio" as the plain postcard
+  if (/[?&]mode=costume/.test(location.search)) {
+    costume = 'captain';
+    document.getElementById('wardrobe').hidden = false;
+    document.querySelector('h1').textContent = 'Costume Cutout';
+    document.title = 'Queen Mary guide: costume cutout test';
+    empty.textContent = 'Loading the costume...';
+    draw();
+  }
 
   save.onclick = function () {
     if (!ready) { return; }

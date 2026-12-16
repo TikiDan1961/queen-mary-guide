@@ -119,7 +119,7 @@
       <span class="label">Interactive Guide</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
     </button>
-    <button class="btn" type="button">
+    <button class="btn" id="era" type="button">
       <svg class="ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="12.5" stroke-width="1"/><path d="M18 7v3M18 26v3M7 18h3M26 18h3M10.2 10.2l2 2M23.8 23.8l-2-2M25.8 10.2l-2 2M12.2 23.8l-2 2" stroke-width="1.3"/><path d="M18 18V11M18 18l5.5 3.5" stroke-width="2"/></svg>
       <span class="label">Choose Your Era</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
@@ -342,6 +342,8 @@
   };
   // "Interactive Guide" opens the 3D ship; the short wait lets its glow be seen
   document.getElementById('guide').addEventListener('click', function () { try { sessionStorage.removeItem('qm.deck'); } catch (e) { } setTimeout(function () { window.QMShell.go('ship3d.html?from=home'); }, 350); });
+  // "Choose Your Era" opens the costume cutout (the same photo page, with the costume boards)
+  document.getElementById('era').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html?mode=costume'); }, 350); });
   // "Time Travel Photo Studio" opens the vintage postcard maker
   document.getElementById('studio').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html'); }, 350); });
 
@@ -367,7 +369,7 @@
   // If the ship sound was left on, it comes back with the first tap (browsers allow sound only after one).
   window.addEventListener('click', function (e) {
     if (!QMSound.get('sounds') || !QMSound.get('ship') || soundOn || away) { return; }
-    if (e.target.closest && e.target.closest('#stage, #guide, #studio, [data-switch]')) { return; }
+    if (e.target.closest && e.target.closest('#stage, #guide, #era, #studio, [data-switch]')) { return; }
     setSound(true);
   });
 
