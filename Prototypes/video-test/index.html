@@ -129,7 +129,7 @@
       <span class="label">Play the Games</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
     </button>
-    <button class="btn" type="button">
+    <button class="btn" id="studio" type="button">
       <svg class="ico" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M5 11.500h5.200l1.800-3.300c.3-.5.800-.8 1.400-.8h9.200c.6 0 1.100.3 1.400.8l1.800 3.300H31c1.700 0 3 1.300 3 3V28c0 1.700-1.300 3-3 3H5c-1.700 0-3-1.300-3-3V14.500c0-1.700 1.300-3 3-3z"/><circle cx="18" cy="21" r="6.800" fill="#13253a"/><circle cx="18" cy="21" r="4.400" fill="currentColor"/><circle cx="18" cy="21" r="1.800" fill="#13253a"/><rect x="26.500" y="13.800" width="3.600" height="2.200" rx=".6" fill="#13253a"/></svg>
       <span class="label">Time Travel Photo Studio</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l8 8-8 8"/></svg>
@@ -319,7 +319,7 @@
     if (QMSound.get('sounds') && QMSound.get('ship')) { setSound(true); }
   }
   function route() {
-    var hash = location.hash.slice(1), next = /^(ship3d|map)\.html(\?[\w=&-]*)?$/.test(hash) ? hash : '';
+    var hash = location.hash.slice(1), next = /^(ship3d|map|postcard)\.html(\?[\w=&-]*)?$/.test(hash) ? hash : '';
     options.hidden = hash !== 'options';
     showSwitches();
     if (next !== shown) {
@@ -342,6 +342,8 @@
   };
   // "Interactive Guide" opens the 3D ship; the short wait lets its glow be seen
   document.getElementById('guide').addEventListener('click', function () { try { sessionStorage.removeItem('qm.deck'); } catch (e) { } setTimeout(function () { window.QMShell.go('ship3d.html?from=home'); }, 350); });
+  // "Time Travel Photo Studio" opens the vintage postcard maker
+  document.getElementById('studio').addEventListener('click', function () { setTimeout(function () { window.QMShell.go('postcard.html'); }, 350); });
 
   // ---------- Options screen ----------
   var options = document.getElementById('options'), switches = options.querySelectorAll('[data-switch]'), opened = false;
@@ -365,7 +367,7 @@
   // If the ship sound was left on, it comes back with the first tap (browsers allow sound only after one).
   window.addEventListener('click', function (e) {
     if (!QMSound.get('sounds') || !QMSound.get('ship') || soundOn || away) { return; }
-    if (e.target.closest && e.target.closest('#stage, #guide, [data-switch]')) { return; }
+    if (e.target.closest && e.target.closest('#stage, #guide, #studio, [data-switch]')) { return; }
     setSound(true);
   });
 

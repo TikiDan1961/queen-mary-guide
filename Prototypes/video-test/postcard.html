@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Queen Mary guide: vintage postcard test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Josefin+Sans:wght@400;500;600&family=Lato:wght@400;700&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#d9b25f; --gold-hi:#f2d98f; --cream:#f3ead3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#05080f; color:var(--cream); font-family:'Josefin Sans',system-ui,sans-serif; display:flex; justify-content:center; }
+  .phone { width:100%; max-width:430px; min-height:100vh; min-height:100dvh; background:#0a1330; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid rgba(217,178,95,.55); }
+  .back { flex:none; width:40px; height:40px; border-radius:11px; border:1px solid #9a7a42; background:linear-gradient(#142a43,#0d1c30); color:var(--gold-hi); display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  h1 { margin:0; flex:1; text-align:center; font-family:'Cinzel',Georgia,serif; font-weight:600; font-size:20px; color:var(--gold-hi); letter-spacing:1px; padding-right:50px; }
+  .stage { display:flex; justify-content:center; align-items:center; padding:14px 14px 0; }
+  .empty { width:100%; aspect-ratio:4/3; border:1px dashed #9a7a42; border-radius:12px; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font:15px/1.5 'Lato',sans-serif; color:#b9b29c; }
+  canvas { display:block; max-width:100%; max-height:52vh; width:auto; height:auto; box-shadow:0 8px 26px rgba(0,0,0,.6); }
+  [hidden] { display:none !important; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:16px 12px 0; }
+  .chip { font:600 14px 'Josefin Sans',sans-serif; color:var(--cream); background:#101f38; border:1px solid rgba(217,178,95,.45); border-radius:999px; padding:8px 14px 6px; cursor:pointer; }
+  .chip[aria-pressed="true"] { z-index:1; border-color:var(--gold-hi); box-shadow:0 0 18px 4px rgba(244,207,110,.7); }
+  .actions { display:grid; gap:12px; padding:18px 18px 0; }
+  .actions button { font:700 16px 'Lato',sans-serif; border-radius:12px; padding:13px; cursor:pointer; }
+  .gold { color:#0d1830; background:linear-gradient(#f4d98d,#d5a94c); border:1px solid #f4d98d; }
+  .plain { color:var(--gold-hi); background:#101f38; border:1px solid #9a7a42; }
+  .actions button:disabled { opacity:.4; cursor:default; }
+  .note { margin:14px 20px 0; text-align:center; font:13px/1.5 'Lato',sans-serif; color:#b9b29c; }
+</style>
+<link rel="stylesheet" href="buttons.css">
+</head>
+<body>
+<div class="phone">
+  <header>
+    <a class="back" href="./" aria-label="Back to the home screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>Vintage Postcard</h1>
+  </header>
+
+  <div class="stage">
+    <div class="empty" id="empty">Take or choose a photo to make your postcard.</div>
+    <canvas id="card" role="img" aria-label="Your vintage postcard" hidden></canvas>
+  </div>
+
+  <div class="chips" id="styles" role="group" aria-label="Postcard style">
+    <button class="chip" type="button" data-style="sepia" aria-pressed="true">Sepia</button>
+    <button class="chip" type="button" data-style="mono" aria-pressed="false">Black &amp; White</button>
+    <button class="chip" type="button" data-style="tint" aria-pressed="false">Hand-tinted</button>
+  </div>
+
+  <div class="actions">
+    <button class="gold" id="pick" type="button">Take or choose a photo</button>
+    <button class="plain" id="save" type="button" disabled>Save or share</button>
+  </div>
+  <input id="file" type="file" accept="image/*" hidden>
+
+  <p class="note" id="note">Test page. Your photo stays on this phone; nothing is uploaded.</p>
+</div>
+
+<script src="sound.js"></script>
+<script src="buttons.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('card'), empty = document.getElementById('empty');
+  var input = document.getElementById('file'), save = document.getElementById('save'), note = document.getElementById('note');
+  var photo = null, style = 'sepia', ready = null, turn = 0;
+  var LONG = 1400;                                   // long side of the picture, in pixels
+
+  // the lettering must be loaded before it can be drawn on the card
+  var fonts = document.fonts ? Promise.all(['400 90px Yellowtail', '600 90px Cinzel', '600 40px "Josefin Sans"']
+    .map(function (f) { return document.fonts.load(f).catch(function () { }); })) : Promise.resolve();
+
+  function noise(n) {                                // the same grain every time, so changing style does not flicker
+    var x = Math.sin(n * 12.9898) * 43758.5453;
+    return x - Math.floor(x) - 0.5;
+  }
+
+  // the photo, aged, on its own canvas
+  function aged(w, h, crop) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    var soft = style === 'tint' ? 0.55 : 0.8;       // old lenses and presses were softer
+    var s = document.createElement('canvas'); s.width = Math.round(w * soft); s.height = Math.round(h * soft);
+    var sg = s.getContext('2d'); sg.imageSmoothingQuality = 'high';
+    sg.drawImage(photo, crop.x, crop.y, crop.w, crop.h, 0, 0, s.width, s.height);
+    g.drawImage(s, 0, 0, w, h);
+
+    var data = g.getImageData(0, 0, w, h), d = data.data;
+    for (var y = 0, i = 0; y < h; y++) {
+      var dy = (y / h - 0.5) * 2;
+      for (var x = 0; x < w; x++, i += 4) {
+        var dx = (x / w - 0.5) * 2, r = d[i], gr = d[i + 1], b = d[i + 2];
+        var lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+        var t = lum / 255, curve = t + 0.6 * (t * t * (3 - 2 * t) - t);   // a little more contrast
+        var v = 26 + curve * 208;                    // faded: no true black or white
+        if (style === 'sepia') { r = v * 1.08 + 6; gr = v * 0.94 + 4; b = v * 0.74; }
+        else if (style === 'mono') { r = v + 3; gr = v + 1; b = v - 4; }
+        else {                                       // muted colors, as if painted over the print
+          var keep = 0.95, lift = v - lum;
+          r = (lum + (r - lum) * keep + lift) * 1.06 + 10;
+          gr = (lum + (gr - lum) * keep + lift) * 1.0 + 6;
+          b = (lum + (b - lum) * keep + lift) * 0.9 + 8;
+          r = Math.round(r / 14) * 14; gr = Math.round(gr / 14) * 14; b = Math.round(b / 14) * 14;
+        }
+        var edge = 1 - 0.42 * Math.max(0, dx * dx + dy * dy - 0.45) / 1.55;   // darker corners
+        var grain = noise(x * 0.73 + y * 91.7) * (style === 'tint' ? 14 : 22);
+        d[i] = r * edge + grain; d[i + 1] = gr * edge + grain; d[i + 2] = b * edge + grain;
+      }
+    }
+    g.putImageData(data, 0, 0);
+    return c;
+  }
+
+  function line(g, words, font, size, x, y, max) {   // shrink the lettering until it fits
+    do { g.font = font.replace('#', size); size -= 2; } while (g.measureText(words).width > max && size > 10);
+    g.fillText(words, x, y);
+  }
+
+  function draw() {
+    if (!photo) { return; }
+    var mine = ++turn;
+    ready = null; save.disabled = true;
+    fonts.then(function () {
+      if (mine !== turn) { return; }
+      var pw = photo.naturalWidth, ph = photo.naturalHeight;
+      var shape = Math.max(0.66, Math.min(1.6, pw / ph));       // very wide or tall photos are trimmed
+      var cw = Math.min(pw, ph * shape), ch = cw / shape;
+      var crop = { x: (pw - cw) / 2, y: (ph - ch) / 2, w: cw, h: ch };
+      var w = shape >= 1 ? LONG : Math.round(LONG * shape), h = shape >= 1 ? Math.round(LONG / shape) : LONG;
+      var edge = 58, band = Math.round(w * 0.24);
+      canvas.width = w + edge * 2; canvas.height = edge + h + band;
+      var g = canvas.getContext('2d');
+      g.fillStyle = '#efe4c6'; g.fillRect(0, 0, canvas.width, canvas.height);
+      for (var n = 0; n < 9000; n++) {                          // paper speckle
+        g.fillStyle = 'rgba(120,92,48,' + (0.05 + (noise(n + 7) + 0.5) * 0.1) + ')';
+        g.fillRect((noise(n) + 0.5) * canvas.width, (noise(n + 0.5) + 0.5) * canvas.height, 2, 2);
+      }
+      g.drawImage(aged(w, h, crop), edge, edge);
+      g.strokeStyle = 'rgba(70,50,20,.55)'; g.lineWidth = 3; g.strokeRect(edge, edge, w, h);
+
+      var mid = canvas.width / 2, top = edge + h;
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillStyle = style === 'tint' ? '#8c2f22' : '#4a361c';
+      line(g, 'Greetings from', '400 #px Yellowtail, cursive', Math.round(band * 0.27), mid, top + band * 0.30, w);
+      g.fillStyle = style === 'tint' ? '#14315a' : '#33250f';
+      line(g, 'THE QUEEN MARY', '600 #px Cinzel, Georgia, serif', Math.round(band * 0.36), mid, top + band * 0.66, w);
+      g.fillStyle = '#6d5730';
+      line(g, 'LONG BEACH  ·  CALIFORNIA', '600 #px "Josefin Sans", sans-serif', Math.round(band * 0.13), mid, top + band * 0.86, w);
+
+      empty.hidden = true; canvas.hidden = false;
+      canvas.toBlob(function (blob) {
+        if (mine !== turn || !blob) { return; }
+        ready = blob; save.disabled = false;
+      }, 'image/jpeg', 0.92);
+    });
+  }
+
+  function load(file) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url); photo = img;
+      note.textContent = 'To keep it, tap Save or share, then Save Image. Your photo stays on this phone.';
+      draw();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); note.textContent = 'That picture could not be opened. Try another one.'; };
+    img.src = url;
+  }
+
+  document.getElementById('pick').onclick = function () { input.click(); };
+  input.onchange = function () { if (input.files && input.files[0]) { load(input.files[0]); } input.value = ''; };
+
+  Array.prototype.forEach.call(document.querySelectorAll('#styles .chip'), function (chip) {
+    chip.onclick = function () {
+      style = chip.getAttribute('data-style');
+      Array.prototype.forEach.call(chip.parentNode.children, function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+      setTimeout(draw, 30);                           // let the button light up first
+    };
+  });
+
+  save.onclick = function () {
+    if (!ready) { return; }
+    var name = 'queen-mary-postcard.jpg', file = null;
+    try { file = new File([ready], name, { type: 'image/jpeg' }); } catch (e) { }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {   // iPhone share sheet: Save Image
+      navigator.share({ files: [file] }).catch(function () { });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(ready); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  };
+})();
+</script>
+</body>
+</html>
