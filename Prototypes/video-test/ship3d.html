@@ -52,8 +52,8 @@
   <canvas id="view" aria-label="3D model of the ship. Use the deck buttons below to pick a deck."></canvas>
 
   <div class="controls">
-    <button id="apart" type="button" aria-pressed="false">Pull decks apart</button>
-    <button id="reset" type="button">Reset view</button>
+    <button id="apart" type="button" aria-pressed="false">Pull Decks Apart</button>
+    <button id="reset" type="button">Reset View</button>
   </div>
   <div class="decks" id="decks"></div>
   <p class="note">Test model: drawn from a side drawing, not exact. Lower decks are simplified. Deck contents from the ship's 2026 guide map.</p>
@@ -425,13 +425,35 @@
   }
 
   var apartBtn = document.getElementById('apart');
-  apartBtn.onclick = function () {
-    touched = true; apartGoal = apartGoal ? 0 : 1; zoom = 1;
-    apartBtn.setAttribute('aria-pressed', apartGoal ? 'true' : 'false');
-    apartBtn.textContent = apartGoal ? 'Put ship together' : 'Pull decks apart';
-    animate();
+  function setApart(goal) {                            // pulled apart or together, and the button that says so
+    apartGoal = goal;
+    apartBtn.setAttribute('aria-pressed', goal ? 'true' : 'false');
+    apartBtn.textContent = goal ? 'Put Ship Together' : 'Pull Decks Apart';
+  }
+  apartBtn.onclick = function () { touched = true; setApart(apartGoal ? 0 : 1); zoom = 1; animate(); };
+  document.getElementById('reset').onclick = function () {   // the ship as it first appeared
+    touched = true; zoom = 1; setApart(0); show(0);
+    yaw = START.yaw + Math.atan2(Math.sin(yaw - START.yaw), Math.cos(yaw - START.yaw));   // turn back the short way
+    turnTo = { yaw: START.yaw, pitch: START.pitch }; animate();
   };
-  document.getElementById('reset').onclick = function () { touched = true; turnTo = { yaw: START.yaw, pitch: START.pitch }; zoom = 1; show(0); animate(); };
+
+  // ---------- the view is remembered while the guide stays open ----------
+  function keep() {                                    // on the way out: angle, zoom, decks apart or not, chosen deck
+    var map = DECKS[sel].map;
+    try {
+      sessionStorage.setItem('qm.view', JSON.stringify({ yaw: turnTo ? turnTo.yaw : yaw, zoom: zoom, apart: apartGoal, touched: touched, clock: clock }));
+      if (map) { sessionStorage.setItem('qm.deck', map.split('deck=')[1] || 'promenade'); }
+    } catch (e) { }
+  }
+  function restore() {
+    var v = null;
+    try { v = JSON.parse(sessionStorage.getItem('qm.view')); } catch (e) { }
+    if (!v || !isFinite(v.yaw)) { return; }
+    yaw = v.yaw; zoom = Math.max(1, Math.min(4, v.zoom || 1)); touched = !!v.touched; clock = v.clock || 0;
+    setApart(v.apart ? 1 : 0); apart = apartGoal;      // already in place, no sliding
+  }
+  window.addEventListener('pagehide', keep);
+  link.addEventListener('click', keep);
 
   // ---------- turn, zoom, tap ----------
   function inside(pt, pts) {
@@ -475,11 +497,12 @@
 
   window.addEventListener('resize', size);
   if (document.fonts) { document.fonts.ready.then(size); }   // card heights change once the fonts arrive
-  // open on the Sports Deck, or on the deck whose map the guest is coming back from
+  // open on the Sports Deck, or as the guest left it (a deck map also notes its own deck)
   var last = null;
   try { last = sessionStorage.getItem('qm.deck'); } catch (e) { }
   var lastMap = 'map.html' + (last === 'promenade' ? '' : '?deck=' + last);
   show(Math.max(0, DECKS.map(function (d) { return d.map; }).indexOf(lastMap)));
+  restore();
   size(); animate();
 })();
 </script>
